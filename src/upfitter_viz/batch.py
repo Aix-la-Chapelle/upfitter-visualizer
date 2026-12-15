@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-from .client import BFLClient, BFLError, ModerationError
+from .client import BFLClient, ModerationError
 
 log = logging.getLogger(__name__)
 
@@ -63,9 +63,18 @@ def _run_one(client: BFLClient, job: dict[str, Any], out_dir: Path) -> dict[str,
         )
     except ModerationError as exc:
         record.update(status="moderated", stage=exc.stage, reasons=exc.reasons)
-    except BFLError as exc:
+        _add_task(record, exc)
+    except Exception as exc:  # noqa: BLE001 - one failed job must never stop the batch
         record.update(status="error", error=f"{type(exc).__name__}: {exc}")
+        _add_task(record, exc)
     return record
+
+
+def _add_task(record: dict[str, Any], exc: Exception) -> None:
+    """If the job was submitted before it failed, keep its task id and submit cost."""
+    task = getattr(exc, "task", None)
+    if task:
+        record.update(task_id=task.get("id"), cost=task.get("cost"), submitted=True)
 
 
 def run_batch(
@@ -91,7 +100,12 @@ def run_batch(
     with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool, manifest.open("a", encoding="utf-8") as fh:
         futures = {pool.submit(_run_one, client, job, out_dir): job for job in todo}
         for fut in as_completed(futures):
-            rec = fut.result()
+            try:
+                rec = fut.result()
+            except Exception as exc:  # noqa: BLE001 - _run_one should not raise; be safe anyway
+                job = futures[fut]
+                rec = {"id": job["id"], "prompt": job["prompt"], "status": "error",
+                       "error": f"{type(exc).__name__}: {exc}"}
             records.append(rec)
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
             fh.flush()
@@ -110,7 +124,10 @@ def summarize(records: list[dict[str, Any]]) -> str:
         f"errors:     {sum(r['status'] == 'error' for r in records)}",
     ]
     if costs:
-        lines.append(f"cost:       {sum(costs):.3f} credits total")
+        lines.append(f"cost:       {sum(costs):.3f} credits total (as reported at submit)")
+    failed_paid = [r["cost"] for r in records if r["status"] != "ok" and r.get("submitted") and r.get("cost") is not None]
+    if failed_paid:
+        lines.append(f"            plus up to {sum(failed_paid):.3f} for {len(failed_paid)} submitted job(s) that failed later")
     if secs:
         lines.append(f"latency:    median {secs[len(secs) // 2]:.1f}s, max {secs[-1]:.1f}s")
     hosts = sorted({h for r in ok for h in (r.get("polling_host"), r.get("delivery_host")) if h})

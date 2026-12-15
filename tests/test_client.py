@@ -130,9 +130,9 @@ def test_eu_region_sends_to_eu_endpoint_and_records_hosts(monkeypatch):
     monkeypatch.delenv("BFL_BASE_URL", raising=False)
     monkeypatch.delenv("BFL_REGION", raising=False)
     fake = FakeBFL()
-    with make_client(fake, region="eu") as client:
+    with make_client(fake, region="eu", model="flux-2-klein-9b") as client:
         res = client.generate("x")
-    assert str(fake.requests[0].url) == "https://api.eu.bfl.ai/v1/flux-3.1-image"
+    assert str(fake.requests[0].url) == "https://api.eu.bfl.ai/v1/flux-2-klein-9b"
     assert res.region == "eu"
     assert res.polling_host == "api.eu.bfl.ai"
     assert res.delivery_host == "delivery.example.com"
@@ -140,14 +140,14 @@ def test_eu_region_sends_to_eu_endpoint_and_records_hosts(monkeypatch):
 
 def test_explicit_region_beats_base_url_env(monkeypatch):
     monkeypatch.setenv("BFL_BASE_URL", "https://api.us.bfl.ai")
-    with make_client(FakeBFL(), region="eu") as client:
+    with make_client(FakeBFL(), region="eu", model="flux-2-klein-9b") as client:
         assert client.base_url == "https://api.eu.bfl.ai"
 
 
 def test_region_from_env_and_default(monkeypatch):
     monkeypatch.delenv("BFL_BASE_URL", raising=False)
     monkeypatch.setenv("BFL_REGION", "EU")
-    with make_client(FakeBFL()) as client:
+    with make_client(FakeBFL(), model="flux-2-klein-9b") as client:
         assert client.region == "eu"
     monkeypatch.delenv("BFL_REGION")
     with make_client(FakeBFL()) as client:
@@ -193,3 +193,35 @@ def test_finetune_strength_zero_is_sent_not_dropped():
     assert str(fake.requests[0].url).endswith("/v1/flux-2-klein-base-9b-finetuned")
     assert body == {"prompt": "x", "finetune_id": "upfvan", "finetune_strength": 0.0,
                     "seed": 42, "width": 1024, "height": 768}
+
+
+def test_batch_survives_failures_and_records_submitted_jobs(tmp_path):
+    # Job b: the poll answers with invalid JSON. Job c: saving the image fails.
+    # Neither may stop the batch, and both were submitted, so both keep task id and cost.
+    from upfitter_viz.batch import summarize
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            calls["n"] += 1
+            prompt = json.loads(request.content)["prompt"]
+            return httpx.Response(200, json={"id": f"task-{prompt}", "cost": 1.5,
+                                             "polling_url": f"https://api.bfl.ai/v1/get_result?id={prompt}"})
+        if request.url.path == "/v1/get_result":
+            if request.url.params["id"] == "b":
+                return httpx.Response(200, text="<html>not json</html>")
+            return httpx.Response(200, json={"status": "Ready", "result": {"sample": "https://delivery.bfl.ai/r.jpg"}})
+        return httpx.Response(200, content=b"\xff\xd8\xff\xe0img")
+
+    (tmp_path / "c.jpg.part").mkdir()  # makes writing job c's image fail
+    jobs = [{"id": j, "prompt": j, "params": {}} for j in ("a", "b", "c")]
+    with BFLClient("test-key", transport=httpx.MockTransport(handler), sleep=lambda s: None) as client:
+        records = {r["id"]: r for r in run_batch(client, jobs, tmp_path, concurrency=1)}
+    assert calls["n"] == 3
+    assert records["a"]["status"] == "ok"
+    for job in ("b", "c"):
+        assert records[job]["status"] == "error"
+        assert records[job]["task_id"] == f"task-{job}" and records[job]["cost"] == 1.5
+    manifest = [json.loads(line) for line in (tmp_path / "manifest.jsonl").read_text().splitlines()]
+    assert {m["id"] for m in manifest} == {"a", "b", "c"}
+    assert "plus up to 3.000 for 2 submitted job(s) that failed later" in summarize(list(records.values()))

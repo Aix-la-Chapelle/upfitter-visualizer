@@ -76,7 +76,7 @@ def build_zip(catalog: str, folder: str, out_zip: str, exclude: set[str],
     if missing:
         print(f"missing (not generated or failed): {', '.join(missing)}")
     if len(picked) < 20:
-        print("warning: fewer than 20 images; BFL's training guide recommends 20-40")
+        print("warning: fewer than 20 images; BFL's FLUX.2 [klein] training example recommends 20-40")
     return picked
 
 

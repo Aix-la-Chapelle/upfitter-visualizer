@@ -18,8 +18,8 @@ Four experiments, each measured on real API calls (details and all numbers in
 |---|---|---|
 | 1 | Prompts only (FLUX 3.1) | Good single images, but a different vehicle in almost every image, some with invented logos |
 | 2 | One reference image | Same vehicle across exterior views, at no extra cost per image (about 2 s slower) |
-| 3 | LoRA fine-tune (FLUX.2 Klein Base 9B), uploaded to BFL and served through its finetuned endpoint | LoRA off vs. on, same seed: the same vehicle in every exterior view, including a new aerial angle; manufacturer logos dropped from 4 of 6 images to 0 of 8. Failed: the mirrored view and everything seen *into* the vehicle |
-| 4 | Better training data (direction labels, mirrored copies, interiors) | v1 vs. v2, same seed: mirrored view and load-area depth fixed; camper interiors still wrong |
+| 3 | LoRA fine-tune (FLUX.2 Klein Base 9B), uploaded to BFL and served through its finetuned endpoint | LoRA off vs. on, same seed: the same vehicle in every exterior view, including a new aerial angle; manufacturer logos dropped from 4 of 6 images to 0 of 8 (one seed). Failed: the mirrored view and everything seen *into* the vehicle |
+| 4 | Better training data (direction labels, mirrored copies, interiors) | v1 vs. v2, same seed: mirrored view and load-area depth right in this sample (one image per test); camper interiors still wrong |
 
 Also measured along the way: cost and latency per image, cold starts on fine-tuned
 endpoints (61 and 86 s for the first two calls, a median of about 30 s in the batch after),
@@ -35,7 +35,7 @@ LoRAs, is in [DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md).
 | 1 | API client and CLI: generate, edit, batch catalogs with a cost/latency manifest | ✅ done, tested offline and against the live API |
 | 2 | Evaluation of prompt-only vs. reference images (see [EVALUATION.md](EVALUATION.md)) | ✅ done, 12 real API images |
 | 3 | LoRA fine-tune (FLUX.2 Klein Base 9B), uploaded to BFL and served via its API, LoRA on vs. off | ✅ done, 14 real API images |
-| 4 | Better training data (direction labels, mirrored copies, interiors), LoRA v1 vs. v2 | ✅ done, mirroring and load-area depth fixed; camper interiors still open |
+| 4 | Better training data (direction labels, mirrored copies, interiors), LoRA v1 vs. v2 | ✅ done, mirroring and load-area depth right in this sample (one seed); camper interiors still open |
 
 ## Quickstart
 
@@ -84,13 +84,16 @@ These are the points I would walk a customer's engineering team through:
    image in your own storage (S3, Azure Blob, ...) and serve it from there. Treat the URL
    like a temporary secret: `-v` logs progress without it, only `-vv` prints raw HTTP lines.
 4. **Send your API key only to BFL.** The client sends it only to `*.bfl.ai` hosts over
-   https, even if a response names another host, and downloads results with a separate
-   HTTP client that has no `x-key` header.
+   https: the base URL (also one set with `BFL_BASE_URL`) must be such a host, and so must
+   every polling URL a response names. Results are downloaded with a separate HTTP client
+   that has no `x-key` header.
 5. **Retry only what is safe to retry.** Reads (polling, downloads) are retried on `429`,
    `5xx` and network errors, with exponential backoff and jitter (and `Retry-After` if
    present). A paid submit is retried only on `429` or when no connection was made: after a
    read timeout or a `5xx` the task may already exist and be charged, so the client stops
-   and says so. `402` (credits) and `400/422` (bad request) are never retried.
+   and says so. That puts safety before availability: BFL's docs suggest retrying a `503`
+   after a moment, but without an idempotency key a client cannot tell whether the first
+   attempt created a task. `402` (credits) and `400/422` (bad request) are never retried.
 6. **Treat moderation as a normal outcome, not a crash.** `Request Moderated` (input) and
    `Content Moderated` (output) come with a list of reasons. The batch runner logs them
    so you can fix prompts, and the run continues.
@@ -102,7 +105,9 @@ These are the points I would walk a customer's engineering team through:
    the default `auto`, the cost in the submit response was the 4K price, while the bill
    followed the actual output size (see
    [DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md#6-cost-tracking)). The manifest also records
-   the settled cost from `get_result` whenever the API returns it.
+   the settled cost from `get_result` whenever the API returns it, and keeps the task id and
+   submit cost of jobs that failed after they were submitted; one failed job never stops a
+   batch.
 9. **Keep prompts brand-neutral** unless you own the rights. The catalog uses generic
    vans with no logos.
 10. **Choose where data is processed, and keep the evidence.** See below.
@@ -121,8 +126,8 @@ any available region (in my runs: hosts named `us7`, `us10`, `eu9` and `isr`).
 **Not every model is hosted in the EU.** BFL's integration guide says FLUX 3.1 Image and
 Video are not yet hosted in EU/EEA regions, and points EU/EEA-only workloads to EU-hosted
 models such as FLUX 3 or FLUX.2. My EU-endpoint test with `flux-3.1-image` still completed,
-processed and delivered by hosts named `isr`, without a warning. So the CLI refuses
-`--region eu` for models on that list:
+processed and delivered by hosts named `isr`, without a warning. So the client refuses the
+EU endpoint for models on that list, also when it is set through `BFL_BASE_URL`:
 
 ```bash
 upviz generate "..." --region eu --model <an EU-hosted model>     # or: export BFL_REGION=eu

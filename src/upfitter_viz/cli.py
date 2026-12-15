@@ -7,7 +7,7 @@ import logging
 import sys
 
 from .batch import load_catalog, run_batch, summarize
-from .client import DEFAULT_MODEL, NOT_EU_HOSTED, REGIONS, BFLClient, BFLError
+from .client import DEFAULT_MODEL, REGIONS, BFLClient, BFLError
 
 
 def _common(p: argparse.ArgumentParser) -> None:
@@ -73,11 +73,6 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         with BFLClient(model=args.model, region=args.region) as client:
-            if client.region == "eu" and client.model in NOT_EU_HOSTED:
-                print(f"error: region eu refused: BFL's integration guide says {client.model} is not yet hosted "
-                      "in EU/EEA regions. For EU/EEA-only processing use an EU-hosted model (the guide names "
-                      "FLUX 3 and FLUX.2); otherwise use --region global or us.", file=sys.stderr)
-                return 2
             if args.cmd == "batch":
                 jobs = load_catalog(args.catalog)
                 overrides = {k: v for k, v in _params(args).items() if v is not None}
@@ -92,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"saved {res.saved_to}  (task {res.task_id}, {res.seconds}s, submit cost {res.cost}{settled})")
             print(f"endpoint {res.region}: processed by {res.polling_host}, delivered by {res.delivery_host}")
             return 0
-    except BFLError as exc:
+    except (BFLError, ValueError) as exc:  # ValueError: a base URL that is not https on bfl.ai
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

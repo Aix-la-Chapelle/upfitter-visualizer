@@ -16,7 +16,7 @@ conclusions drawn from it are labelled as such.
 | First call | ✅ worked first time | no free trial credits, so the first call needs a purchase |
 | Batch runs | ✅ reliable | none: every job completed |
 | Result lifetime | ⚠️ differs from docs | docs say 10 minutes; one result URL and task record lasted about 60 minutes, and the finished task briefly reported "Generating" |
-| Cost tracking | ⚠️ unclear | with the default `resolution: auto`, the submit response quoted the 4K price (5.5 or 14 credits) while the bill followed the 1 MP output (0.75 or 1.5); with an explicit resolution, quote and bill matched; the settled cost documented for `get_result` was never returned; the balance shows a charge 67 to 85 seconds later |
+| Cost tracking | ⚠️ unclear | billing was correct, but the settled cost documented for `get_result` was never returned (8 of 8 calls), and with the default `resolution: auto` the submit figure was the 4K price, an undocumented meaning; the balance shows a charge 67 to 85 seconds later |
 | Data residency | ⚠️ easy to get wrong | FLUX 3.1 is not yet hosted in EU/EEA regions (documented), but the EU endpoint accepted it and completed the jobs on hosts named `isr`, without a warning |
 | Custom LoRA | ⚠️ works, with gaps | no hosted training for FLUX.2 Klein LoRAs, so a local GPU (22 GB for the 9B model) or a third-party service is needed; newest open model not supported for upload; several behaviours undocumented |
 
@@ -159,60 +159,72 @@ quality mode.
 
 ## 6. Cost tracking
 
-**What happened:** the submit response includes a `cost`, described in the API reference as
-"Cost in credits for this request". On 15 December, testing an agent integration
-([flux-mcp](https://github.com/Aix-la-Chapelle/flux-mcp)) built on the same client code, that
-figure was several times what the account was charged. I measured it with a small script
-(`flux-mcp-cost-check` in that repo): one call at a time with nothing else using the account,
-the same prompt and aspect ratio (16:9), `flux-3.1-image`, mode, region and resolution
-varied, and the balance from `/v1/credits` polled every 10 seconds until the
-charge appeared. The deciding factor was the `resolution` parameter:
+**In short:** the account was billed correctly in every call. Two things make per-task cost
+tracking harder than it needs to be: the settled cost documented for `get_result` was not
+returned, and with the default `resolution: auto` the cost in the submit response is the 4K
+price, which the docs do not explain.
 
-| `resolution` | Mode | Calls | `cost` in submit response | Charged (balance drop) | Image size |
-|---|---|---|---|---|---|
-| not set (default `auto`) | fast | 9 | 5.5 | 0.75 | 1.0 MP (measured in 1 call) |
-| not set (default `auto`) | quality | 8 | 14 | 1.5 | 1.0 MP (measured in 1 call) |
-| `1MP` | fast | 1 | 0.75 | 0.75 | 1.0 MP (`output_mp`) |
-| `1MP` | quality | 1 | 1.5 | 1.5 | 1.0 MP (`output_mp`) |
-| `2MP` | fast | 1 | 1.2 | 1.2 | 2.0 MP (measured) |
-| `4k` | fast | 1 | 5.5 | 5.5 | 16.8 MP (measured) |
+**How I measured:** I noticed it while testing an agent integration
+([flux-mcp](https://github.com/Aix-la-Chapelle/flux-mcp)) built on the same client code, and
+then measured it with a small script (`flux-mcp-cost-check` in that repo): `flux-3.1-image`,
+one call at a time on an otherwise idle account, one prompt at 16:9, mode, region and
+resolution varied, and the balance from `/v1/credits` polled every 10 seconds until the charge
+appeared. 21 calls on 15 December 2026.
 
-- With an explicit resolution, the quote and the charge were identical, and both match BFL's
-  pricing page during the launch discount: 1.2 credits is the 1.5K tier (about 2 MP), 5.5 the
-  4K tier.
-- With `auto`, the quote was exactly the 4K price (5.5 fast, 14 quality, i.e. $0.055 and
-  $0.14), while the images came out at 1 MP and were charged the 1 MP price. For the first 13
-  calls, the dashboard's usage export shows the same charges. The `auto` calls ran on the EU
-  and the global endpoint, with the same result.
-- Why `auto` quotes the top tier is not documented. An upper bound quoted before the size is
-  chosen (the API reference says `auto` picks the size from the prompt) is the obvious
-  reading, but that is my conclusion, not something I could confirm.
-- The `get_result` reference documents a variant with a settled cost ("Settled cost in
-  credits for this request"). None of the 8 calls that checked for it returned one, including
-  4 that read the result again after the charge had appeared in the balance.
+**What happened: the settled cost was not returned.** The `get_result` reference documents a
+response variant with a `cost` field, "Settled cost in credits for this request". For FLUX 3
+Video, the release notes (4 August 2026) describe that design: the final polling response
+includes the settled cost. For image requests, none of the 8 calls that checked for it
+returned one, including 4 that read the result again after the charge had appeared in the
+balance.
+
+**What happened: with `auto`, the submit figure is the 4K price.** The API reference describes
+the `cost` in the submit response as "Cost in credits for this request".
+
+| `resolution` | Mode | Calls | `cost` in submit response | Charged (balance drop) | `output_mp` in submit response | Image size measured |
+|---|---|---|---|---|---|---|
+| not set (default `auto`) | fast | 9 | 5.5 | 0.75 | none | 1.0 MP (1 call) |
+| not set (default `auto`) | quality | 8 | 14 | 1.5 | none | 1.0 MP (1 call) |
+| `1MP` | fast | 1 | 0.75 | 0.75 | 1.0 | not measured |
+| `1MP` | quality | 1 | 1.5 | 1.5 | 1.0 | not measured |
+| `2MP` | fast | 1 | 1.2 | 1.2 | 2.0 | 2.0 MP |
+| `4k` | fast | 1 | 5.5 | 5.5 | 16.8 | 16.8 MP |
+
+- With an explicit resolution, the submit figure and the charge were identical, and both match
+  BFL's pricing page during the launch discount: 1.2 credits is the 1.5K tier (about 2 MP), 5.5
+  the 4K tier.
+- With `auto`, the submit figure was exactly the 4K price (5.5 fast, 14 quality) and
+  `output_mp` was empty. The images that were measured came out at 1 MP, and every `auto` call
+  was charged the 1 MP price. For the first 13 calls, the dashboard's usage export shows the
+  same charges. The `auto` calls ran on the EU and the global endpoint, with the same result.
+- My reading (not confirmed): the API reference says `auto` picks the size from the prompt, so
+  the 4K figure is an upper bound quoted before the size is chosen. With one prompt, this does
+  not show what `auto` does for prompts that call for larger images.
 - On 13 December, requests without `resolution` (experiment 1 in EVALUATION.md) reported the
-  1K price, matching the bill. The quote for `auto` seems to have changed since then
-  (conclusion, not confirmed).
-- The balance showed each charge 67 to 85 seconds after the image was delivered (21 calls,
-  polled every 10 seconds, so the true delay is up to 10 seconds shorter). A client that
-  compares the balance right before and right after a call sees "0 charged"; my own first fix
-  made exactly that mistake.
+  1K price, matching the bill, so the quote for `auto` seems to have changed since then. The
+  `version` field only allows "latest", so I could not pin it.
 
-**Why it matters:** developers build budgets, quotas and customer billing on the cost the API
-returns. A figure that is an upper bound, without saying so, makes spending limits stop early
-and invoices wrong. Agents rarely set `resolution`, so they get `auto` and the 4K quote.
+**What happened: the balance updates late.** `/v1/credits` showed each charge 67 to 85 seconds
+after the image was delivered (21 calls, polled every 10 seconds, so the true delay is up to 10
+seconds shorter). A client that compares the balance right before and right after a call sees
+"0 charged"; my own first fix made exactly that mistake.
 
-**Suggestions**
-- Document what the submit `cost` represents when `resolution` is `auto` (an upper bound?),
-  so developers know not to budget or bill on it.
-- Return the settled cost in `get_result` once a task is done, as the reference describes, or
-  document when it is absent.
-- Mention the short delay before a charge shows in `/v1/credits`.
+**Why it matters:** budgets, quotas and per-customer cost reports are built per task. With the
+settled cost missing, the submit figure is the only per-task number, and for `auto`, the
+default and what agents get when they set nothing, it can be the 4K price for a 1 MP image.
+The balance cannot replace it: it is account-wide and arrives about a minute late.
 
-**How my integrations handle it:** both clients now record the settled cost when it is
-returned, and flux-mcp sends `resolution: 1MP` for FLUX 3.1 unless the request sets a size.
-Its budget counts the settled cost if present, otherwise the submit cost, with the balance
-drop as a session-level safety net.
+**Questions and suggestions for BFL**
+- Is the submit `cost` for `auto` meant as an upper bound? If so, say so in the API reference.
+- When is the settled cost returned in `get_result` for image requests? If it is not yet
+  available for images, a note in the reference would avoid confusion.
+- Mention that `/v1/credits` shows a charge about a minute after the task.
+
+**How my integrations handle it:** both clients record the settled cost when it is returned,
+and keep the task id and submit cost of jobs that fail after submitting. flux-mcp sends
+`resolution: 1MP` for FLUX 3.1 unless the request sets a size, refuses sizes above a limit
+(counting `auto` as 4K), counts the settled cost if present and otherwise the submit figure,
+and uses the balance only as a session-level safety net.
 
 ## 7. Data residency
 
@@ -235,9 +247,9 @@ country, and the docs do not list cluster locations.
 - Document which clusters the EU endpoint uses and where they are, or return the processing
   region in the response, so customers can log it as evidence.
 
-**How my integrations handle it:** both the CLI and flux-mcp refuse `eu` for models on BFL's
-"not yet hosted in EU/EEA" list and name the alternatives, and every result records the hosts
-that processed and delivered it.
+**How my integrations handle it:** both clients refuse the EU endpoint for models on BFL's
+"not yet hosted in EU/EEA" list, also when it is set through `BFL_BASE_URL`, and name the
+alternatives; every result records the hosts that processed and delivered it.
 
 ## 8. Custom LoRA (fine-tuning and serving)
 
@@ -274,7 +286,7 @@ dashboard (Finetunes) and generated through the `-finetuned` endpoint. The full 
    credits and keys, and for passing enterprise security reviews.
 3. **EU endpoint and models not hosted in the EU:** reject or warn, so a data-residency setting
    cannot silently run elsewhere.
-4. **A clear cost figure:** document what the submit `cost` means with `resolution: auto`, and
-   return the settled cost; budgets, billing and agents depend on it.
+4. **A clear per-task cost:** return the settled cost documented for `get_result`, and document
+   what the submit `cost` means with `resolution: auto`; budgets and agents depend on it.
 5. **A small free credit grant:** gets developers to a successful first call.
 6. **Hosted LoRA training for FLUX.2 Klein:** removes the need for a large GPU or a second provider.

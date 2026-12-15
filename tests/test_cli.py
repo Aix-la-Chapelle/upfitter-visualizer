@@ -30,7 +30,7 @@ def test_v_hides_http_lines_and_vv_shows_them(monkeypatch):
 
 
 def test_eu_is_refused_for_a_model_not_hosted_in_the_eu(monkeypatch, capsys):
-    monkeypatch.setattr(cli, "BFLClient", DummyClient)
+    # The real client refuses before sending anything, so no network is needed.
+    monkeypatch.setenv("BFL_API_KEY", "test-key")
     assert cli.main(["generate", "x", "--region", "eu"]) == 2
     assert "not yet hosted in EU/EEA" in capsys.readouterr().err
-    assert cli.main(["generate", "x", "--region", "eu", "--model", "flux-2-klein-9b"]) == 0

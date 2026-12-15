@@ -10,8 +10,8 @@ what worked, what didn't and what it cost, using the BFL API.
 |---|---|---|---|---|
 | 1 | Prompts only | realistic single images | a different vehicle almost every time; invented logos | 0.75–1.5 credits, ~4 s |
 | 2 | + one reference image | same vehicle across exterior views | mirrored views; insides of the vehicle not checkable | same, ~6 s |
-| 3 | LoRA fine-tune, served via BFL | same vehicle in every exterior view, new angles, conversions; **no logos** (0 of 8 vs. 4 of 6 without) | mirrored view; everything seen *into* the vehicle | 2 credits, ~30 s warm |
-| 4 | Better training data (LoRA v2) | **mirrored view and load-area depth fixed** | camper interiors (too few examples) | same as 3 |
+| 3 | LoRA fine-tune, served via BFL | same vehicle in every exterior view, new angles, conversions; **no logos** (0 of 8 vs. 4 of 6 without; one seed) | mirrored view; everything seen *into* the vehicle | 2 credits, ~30 s warm |
+| 4 | Better training data (LoRA v2) | **mirrored view and load-area depth right in this sample** (one seed, one image per test) | camper interiors (too few examples) | same as 3 |
 
 Main lessons: start with the cheapest approach that works and measure it; a LoRA reproduces
 what is in its data, including its gaps; fix gaps in the data, not in the prompt; and have
@@ -125,9 +125,10 @@ FLUX 3.1 with a reference image took 4–6 s. The base (non-distilled) model is 
 
 1. **Fine-tuning fixed what reference images couldn't:** one vehicle across new angles and
    conversions, without needing a reference per viewpoint.
-2. **It also enforced a brand rule.** The base model added manufacturer logos to a generic
-   prompt in most images. The LoRA, trained only on plain-grille images, removed them in
-   every image. For a body builder, unwanted third-party trademarks are a real legal risk.
+2. **It also removed unwanted logos, in this sample.** The base model added manufacturer logos
+   to a generic prompt in 4 of 6 images. The LoRA, trained only on plain-grille images, showed
+   none in 8 (6 prompts at strength 1.0, two of them repeated at 0.8; one seed). That is
+   promising, not proof: a test with several seeds per prompt would show how reliable it is. For a body builder, unwanted third-party trademarks are a real legal risk.
 3. **The dataset's limits become the model's limits.** Of the 22 training images, 16 were
    side or three-quarter views, and 14 of those faced left (2 right, 6 straight front or rear
    views). The LoRA cannot produce the mirrored view. Flipping images is not a
@@ -180,7 +181,7 @@ doors on both sides, so it is plausible, but it is not the same vehicle configur
 
 | Test | v1 | v2 |
 |---|---|---|
-| Facing right (gap) | faces left | **faces right: fixed** |
+| Facing right (gap) | faces left | **faces right** |
 | Facing left (control) | correct | correct |
 | Empty load area through the rear doors (gap) | shorter than real | **clearly deeper**, wheel arches, bulkhead far back |
 | Service fit-out through the rear doors (gap) | load area ends early | **long aisle with shelving along both walls** |
@@ -190,13 +191,16 @@ doors on both sides, so it is plausible, but it is not the same vehicle configur
 
 **What this shows**
 
-1. **Fixing the data fixed what the data caused.** Balanced directions plus direction words in
-   the captions solved mirroring. Deep load-area images fixed load-area depth.
+1. **Changing the data changed what the data caused, in this sample.** With balanced
+   directions, direction words in the captions and deep load-area images, the right-facing view
+   and the load-area depth came out right. This is one image per test at one seed, and several
+   things changed at once, so it shows a direction, not a fix: calling it fixed would need
+   several seeds per prompt, and telling which change did what would need one change at a time.
 2. **Complex fit-outs need more examples.** Only 2 camper interiors were in the training set,
    and the camper result got worse. Empty or shelved load areas are simple geometry; a camper
    interior is furniture at the right scale in a narrow space.
-3. **Measured iteration works.** Keeping prompts and seed fixed made every change visible,
-   including the one that did not improve.
+3. **Measured iteration helps.** Keeping prompts and seed fixed made every change visible,
+   including the one that did not improve; more seeds would make the results reliable.
 4. **Expert review is part of the pipeline, not an afterthought.** It removed training images
    that would have taught the model the wrong thing, and it judged the results (proportions,
    depth, plausibility) better than any generic check.
