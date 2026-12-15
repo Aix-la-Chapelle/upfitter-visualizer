@@ -1,8 +1,8 @@
 # Developer journey: from sign-up to production calls
 
 Notes from going through the BFL API as a new customer, step by step:
-sign-up → login and account security → first key → first call → batch runs → regional
-endpoints → custom LoRA. Written the way I would report field feedback to a platform team:
+sign-up → login and account security → first key → first call → batch runs → cost
+tracking → regional endpoints → custom LoRA. Written the way I would report field feedback to a platform team:
 what happened, why it matters, and a suggestion. Everything under "What happened" was
 observed directly; conclusions drawn from it are labelled as such.
 
@@ -15,6 +15,7 @@ observed directly; conclusions drawn from it are labelled as such.
 | First key | ✅ smooth | small: asked to pick a project when only "Default" exists |
 | First call | ✅ worked first time | no free trial credits, so the first call needs a purchase |
 | Batch runs | ✅ reliable | none: every job completed |
+| Cost tracking | ⚠️ differs from billing | on 15 December the `cost` in the API response was about 7 to 9 times the amount charged (5.5 vs 0.75 credits in fast mode, 14 vs 1.5 in quality mode); the balance also updates a little after each task |
 | Result lifetime | ⚠️ differs from docs | docs say 10 minutes; one result URL and task record lasted about 60 minutes, and the finished task briefly reported "Generating" |
 | Data residency | ⚠️ unclear | EU endpoint processed a job on a cluster named `isr`; cluster locations not documented |
 | Custom LoRA | ⚠️ works, with gaps | no hosted training for FLUX.2 Klein LoRAs, so a local GPU (22 GB for the 9B model) or a third-party service is needed; newest open model not supported for upload; several behaviours undocumented |
@@ -116,7 +117,9 @@ reach the first successful call before paying.
 
 **What worked well**
 - The credits endpoint gives a free way to check that a key works.
-- The API returns the cost of each task, which made cost tracking per image easy.
+- The API returns the cost of each task, which made cost tracking per image easy. In the runs
+  on 13 and 14 December it matched the bill exactly; for a later change, see "Observed:
+  reported cost vs. amount charged" in section 5.
 
 ## 5. Running real workloads
 
@@ -152,6 +155,44 @@ quality mode.
 
 **Suggestions:** state the real lifetime of result URLs and task records in the docs, and return
 "Task not found" (or "Expired") for finished tasks instead of "Generating".
+
+**Observed: reported cost vs. amount charged.** Every submit response includes the task's `cost`,
+which a client can use for budgets and per-image accounting. On 15 December, testing an
+agent integration ([flux-mcp](https://github.com/Aix-la-Chapelle/flux-mcp)) built on the same
+client code as this project, the reported cost no longer matched the amount charged. All
+calls were 1 MP images with `flux-3.1-image`, checked against the balance from
+`/v1/credits` and the dashboard's usage export:
+
+| Calls on 15 December | Reported `cost` per call | Charged per call |
+|---|---|---|
+| 5 in fast mode (4 generations, 1 edit; EU and global endpoints) | 5.5 | 0.75 |
+| 1 without `mode` (billed as quality) | 14 | 1.5 |
+
+- On 13 and 14 December, the same client and model reported 0.75 and 1.5, which matched the
+  bill. Something changed between the two days, or the difference depends on something I did
+  not identify (conclusion, not confirmed).
+- The difference appeared on the EU and the global endpoint alike, and for edits as well as
+  generations.
+- The balance from `/v1/credits` did not change right after a task finished; checks one to a
+  few minutes later showed the charge. A client that compares the balance before and after each call
+  therefore sees "0 charged".
+- A request without `mode` was billed as quality, the more expensive mode. That is a sensible
+  default, but an agent rarely sets the mode, so it is easy to pay double without noticing.
+
+**Why it matters:** the reported cost is the number a developer builds budgets, quotas and
+customer billing on. A figure several times too high makes spending limits stop early and
+invoices wrong; a figure too low would let spending run past a limit.
+
+**Suggestions**
+- Make the `cost` in the response equal to the amount charged, and document what it means
+  (for example, list price before discounts).
+- Document that the balance updates with a short delay, or return the charged amount in
+  `get_result` once the task is done.
+- State the default `mode` next to the price on each endpoint's page.
+
+**How the agent integration handles it:** flux-mcp now measures the real charge per session
+(balance at the first call minus the latest balance), shows both figures, and lets its
+budget count the larger one, so a budget can stop early but not late.
 
 ## 6. Data residency
 
@@ -199,6 +240,8 @@ dashboard (Finetunes) and generated through the `-finetuned` endpoint. The full 
    product, and they cannot fix it without guessing the cause.
 2. **Two-step verification:** a basic requirement for an account that holds a saved card,
    credits and keys, and for passing enterprise security reviews.
-3. **A small free credit grant:** gets developers to a successful first call.
-4. **Cluster locations for data residency:** a common question in EU enterprise deals.
-5. **Hosted LoRA training for FLUX.2 Klein:** removes the need for a large GPU or a second provider.
+3. **A reported cost that matches the bill:** developers build budgets and customer billing on
+   it, and agents that spend on their own make an accurate figure more important.
+4. **A small free credit grant:** gets developers to a successful first call.
+5. **Cluster locations for data residency:** a common question in EU enterprise deals.
+6. **Hosted LoRA training for FLUX.2 Klein:** removes the need for a large GPU or a second provider.
