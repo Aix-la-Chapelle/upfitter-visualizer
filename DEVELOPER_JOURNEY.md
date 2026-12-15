@@ -1,10 +1,10 @@
 # Developer journey: from sign-up to production calls
 
-Notes from going through the BFL API as a new customer, step by step:
-sign-up → login and account security → first key → first call → batch runs → cost
-tracking → regional endpoints → custom LoRA. Written the way I would report field feedback to a platform team:
-what happened, why it matters, and a suggestion. Everything under "What happened" was
-observed directly; conclusions drawn from it are labelled as such.
+Notes from going through the BFL API as a new customer, step by step: sign-up → login and
+account security → first key → first call → batch runs → cost tracking → data residency →
+custom LoRA. Written the way I would report field feedback to a platform team: what happened,
+why it matters, and a suggestion. Everything under "What happened" was observed directly;
+conclusions drawn from it are labelled as such.
 
 ## Summary
 
@@ -15,8 +15,8 @@ observed directly; conclusions drawn from it are labelled as such.
 | First key | ✅ smooth | small: asked to pick a project when only "Default" exists |
 | First call | ✅ worked first time | no free trial credits, so the first call needs a purchase |
 | Batch runs | ✅ reliable | none: every job completed |
-| Cost tracking | ⚠️ differs from billing | on 15 December the `cost` in the API response was about 7 to 9 times the amount charged (5.5 vs 0.75 credits in fast mode, 14 vs 1.5 in quality mode; 13 of 13 measured calls); the balance shows a charge about 70 to 80 seconds after the task |
 | Result lifetime | ⚠️ differs from docs | docs say 10 minutes; one result URL and task record lasted about 60 minutes, and the finished task briefly reported "Generating" |
+| Cost tracking | ⚠️ differs from billing | on 15 December the `cost` in the API response was about 7 to 9 times the amount charged (5.5 vs 0.75 credits in fast mode, 14 vs 1.5 in quality mode; 13 of 13 measured calls); the balance shows a charge about 80 seconds after the task |
 | Data residency | ⚠️ unclear | EU endpoint processed a job on a cluster named `isr`; cluster locations not documented |
 | Custom LoRA | ⚠️ works, with gaps | no hosted training for FLUX.2 Klein LoRAs, so a local GPU (22 GB for the 9B model) or a third-party service is needed; newest open model not supported for upload; several behaviours undocumented |
 
@@ -80,7 +80,7 @@ up here or open a support ticket.
 
 ## 2. Login and account security
 
-**What I saw:** logging in to the dashboard needs only an email address and a password. I
+**What happened:** logging in to the dashboard needs only an email address and a password. I
 found no option to turn on two-step verification for login (a code from an authenticator
 app, or by email or SMS), and the documentation does not mention one.
 
@@ -118,8 +118,7 @@ reach the first successful call before paying.
 **What worked well**
 - The credits endpoint gives a free way to check that a key works.
 - The API returns the cost of each task, which made cost tracking per image easy. In the runs
-  on 13 and 14 December it matched the bill exactly; for a later change, see "Observed:
-  reported cost vs. amount charged" in section 5.
+  on 13 and 14 December it matched the bill exactly; for a later change, see section 6.
 
 ## 5. Running real workloads
 
@@ -147,8 +146,9 @@ quality mode.
 | 61 min | expired (403) | Task not found |
 
 - The signed URL's expiry parameter was set one hour after creation. The URL still worked at
-  58 minutes and was expired at 61, consistent with that expiry. A documented 10 minutes plus a one-hour clock offset would give 70 minutes, so a
-  deliberate one-hour setting is the more likely explanation (conclusion, not confirmed).
+  58 minutes and was expired at 61, consistent with that expiry. A documented 10 minutes plus
+  a one-hour clock offset would give 70 minutes, so a deliberate one-hour setting is the more
+  likely explanation (conclusion, not confirmed).
 - The task record also disappears after about an hour.
 - Shortly before that, the finished task reported "Generating" (seen once). A client that polls
   at that moment waits for a result that never comes, until its own timeout.
@@ -156,8 +156,10 @@ quality mode.
 **Suggestions:** state the real lifetime of result URLs and task records in the docs, and return
 "Task not found" (or "Expired") for finished tasks instead of "Generating".
 
-**Observed: reported cost vs. amount charged.** Every submit response includes the task's `cost`,
-which a client can use for budgets and per-image accounting. On 15 December, testing an
+## 6. Cost tracking
+
+**What happened:** every submit response includes the task's `cost`, which a client can use
+for budgets and per-image accounting. On 15 December, testing an
 agent integration ([flux-mcp](https://github.com/Aix-la-Chapelle/flux-mcp)) built on the same
 client code as this project, the reported cost no longer matched the amount charged. I then
 measured it with a small script (`flux-mcp-cost-check` in that repo): one call at a time, the
@@ -188,8 +190,7 @@ customer billing on. A figure several times too high makes spending limits stop 
 invoices wrong; a figure too low would let spending run past a limit.
 
 **Suggestions**
-- Make the `cost` in the response equal to the amount charged, and document what it means
-  (for example, list price before discounts).
+- Make the `cost` in the response equal to the amount charged, and document what it means.
 - Document that the balance updates with a short delay, or return the charged amount in
   `get_result` once the task is done.
 - State the default `mode` next to the price on each endpoint's page.
@@ -198,7 +199,7 @@ invoices wrong; a figure too low would let spending run past a limit.
 (balance at the first call minus the latest balance), shows both figures, and lets its
 budget count the larger one, so a budget can stop early but not late.
 
-## 6. Data residency
+## 7. Data residency
 
 **What happened:** a request sent to the EU endpoint (`api.eu.bfl.ai`) was processed and
 delivered by hosts named `api.isr.bfl.ai` and `delivery.isr.bfl.ai`. The global endpoint also
@@ -211,7 +212,7 @@ shows the cluster, not the country, and the docs do not list cluster locations.
 - Document where each cluster is, or which clusters the EU endpoint can use.
 - Return the processing region in the API response, so customers can log it as evidence.
 
-## 7. Custom LoRA (fine-tuning and serving)
+## 8. Custom LoRA (fine-tuning and serving)
 
 **What happened:** trained a LoRA with a third-party hosted trainer, uploaded it in the
 dashboard (Finetunes) and generated through the `-finetuned` endpoint. The full loop worked.

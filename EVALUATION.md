@@ -20,7 +20,9 @@ someone who knows real vehicle conversions review both training images and resul
 **Setup:** experiments 1–2 use `flux-3.1-image` (16:9, 1MP, JPEG); experiments 3–4 use
 `flux-2-klein-base-9b-finetuned` (1024×768, seed 42). Costs are BFL credits
 (1 credit = $0.01) as reported by the API, during the December 2026 launch pricing, plus
-fal's training fees where noted. Images are not published in this repo; the manifests are
+fal's training fees where noted. In these runs (13 and 14 December) the reported cost matched
+the amount charged; on 15 December it no longer did (see
+[DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md#6-cost-tracking)). Images are not published in this repo; the manifests are
 kept locally.
 
 ## Experiment 1: prompt only (`prompts/catalog.yaml`)

@@ -39,7 +39,7 @@ LoRAs, is in [DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md).
 ## Quickstart
 
 ```bash
-git clone https://github.com/<you>/upfitter-visualizer
+git clone https://github.com/Aix-la-Chapelle/upfitter-visualizer
 cd upfitter-visualizer
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"          # add ,lora for the fine-tuning tools: ".[dev,lora]"
@@ -94,7 +94,10 @@ These are the points I would walk a customer's engineering team through:
    API reference. The client passes only the parameters you set.
 8. **Make runs repeatable and measurable.** The manifest records cost and latency for
    every image, and reruns skip images that already exist. That's the basis for
-   budgeting and for the evaluation (see EVALUATION.md).
+   budgeting and for the evaluation (see EVALUATION.md). The manifest records the cost the API
+   reports; on 15 December that was several times the amount charged (see
+   [DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md#6-cost-tracking)), so check budgets against the
+   account balance too.
 9. **Keep prompts brand-neutral** unless you own the rights. The catalog uses generic
    vans with no logos.
 10. **Choose where data is processed, and keep the evidence.** See below.
