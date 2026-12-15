@@ -16,7 +16,7 @@ conclusions drawn from it are labelled as such.
 | First call | ✅ worked first time | no free trial credits, so the first call needs a purchase |
 | Batch runs | ✅ reliable | none: every job completed |
 | Result lifetime | ⚠️ differs from docs | docs say 10 minutes; one result URL and task record lasted about 60 minutes, and the finished task briefly reported "Generating" |
-| Cost tracking | ⚠️ unclear | with the default `resolution: auto`, the submit response quoted the 4K price (5.5 or 14 credits) while the bill followed the 1 MP output (0.75 or 1.5); the settled cost documented for `get_result` was not returned; the balance shows a charge about 80 seconds later |
+| Cost tracking | ⚠️ unclear | with the default `resolution: auto`, the submit response quoted the 4K price (5.5 or 14 credits) while the bill followed the 1 MP output (0.75 or 1.5); with an explicit resolution, quote and bill matched; the settled cost documented for `get_result` was never returned; the balance shows a charge 67 to 85 seconds later |
 | Data residency | ⚠️ easy to get wrong | FLUX 3.1 is not yet hosted in EU/EEA regions (documented), but the EU endpoint accepted it and completed the jobs on hosts named `isr`, without a warning |
 | Custom LoRA | ⚠️ works, with gaps | no hosted training for FLUX.2 Klein LoRAs, so a local GPU (22 GB for the 9B model) or a third-party service is needed; newest open model not supported for upload; several behaviours undocumented |
 
@@ -164,31 +164,36 @@ quality mode.
 ([flux-mcp](https://github.com/Aix-la-Chapelle/flux-mcp)) built on the same client code, that
 figure was several times what the account was charged. I measured it with a small script
 (`flux-mcp-cost-check` in that repo): one call at a time with nothing else using the account,
-the same prompt and aspect ratio (16:9), `flux-3.1-image`, mode and region varied in
-interleaved repetitions, and the balance from `/v1/credits` polled every 10 seconds until the
+the same prompt and aspect ratio (16:9), `flux-3.1-image`, mode, region and resolution
+varied, and the balance from `/v1/credits` polled every 10 seconds until the
 charge appeared. The deciding factor was the `resolution` parameter:
 
-| `resolution` | Mode | Calls | `cost` in submit response | Charged (balance drop) | `output_mp` in response |
+| `resolution` | Mode | Calls | `cost` in submit response | Charged (balance drop) | Image size |
 |---|---|---|---|---|---|
-| not set (default `auto`) | fast | 8 | 5.5 | 0.75 | none |
-| not set (default `auto`) | quality | 7 | 14 | 1.5 | none |
-| `1MP` | fast | 1 | 0.75 | 0.75 | 1.0 |
-| `1MP` | quality | 1 | 1.5 | 1.5 | 1.0 |
+| not set (default `auto`) | fast | 9 | 5.5 | 0.75 | 1.0 MP (measured in 1 call) |
+| not set (default `auto`) | quality | 8 | 14 | 1.5 | 1.0 MP (measured in 1 call) |
+| `1MP` | fast | 1 | 0.75 | 0.75 | 1.0 MP (`output_mp`) |
+| `1MP` | quality | 1 | 1.5 | 1.5 | 1.0 MP (`output_mp`) |
+| `2MP` | fast | 1 | 1.2 | 1.2 | 2.0 MP (measured) |
+| `4k` | fast | 1 | 5.5 | 5.5 | 16.8 MP (measured) |
 
-- The figures match BFL's pricing page during the launch discount: 5.5 and 14 credits are the
-  4K prices ($0.055 and $0.14 per image), 0.75 and 1.5 the 1K prices. For the first 13 calls,
-  the dashboard's usage export shows the same charges.
-- The `auto` calls ran on the EU and the global endpoint, with the same result. Two of them
-  ran within ten minutes of the two `1MP` calls, as a direct comparison.
-- With `auto`, the submit response contains no output size, and the API reference says `auto`
-  picks the size from the prompt. So the 4K figure is probably an upper bound quoted before
-  the size is known (conclusion, not documented).
+- With an explicit resolution, the quote and the charge were identical, and both match BFL's
+  pricing page during the launch discount: 1.2 credits is the 1.5K tier (about 2 MP), 5.5 the
+  4K tier.
+- With `auto`, the quote was exactly the 4K price (5.5 fast, 14 quality, i.e. $0.055 and
+  $0.14), while the images came out at 1 MP and were charged the 1 MP price. For the first 13
+  calls, the dashboard's usage export shows the same charges. The `auto` calls ran on the EU
+  and the global endpoint, with the same result.
+- Why `auto` quotes the top tier is not documented. An upper bound quoted before the size is
+  chosen (the API reference says `auto` picks the size from the prompt) is the obvious
+  reading, but that is my conclusion, not something I could confirm.
 - The `get_result` reference documents a variant with a settled cost ("Settled cost in
-  credits for this request"). In the 4 calls that checked for it, it was not returned.
+  credits for this request"). None of the 8 calls that checked for it returned one, including
+  4 that read the result again after the charge had appeared in the balance.
 - On 13 December, requests without `resolution` (experiment 1 in EVALUATION.md) reported the
   1K price, matching the bill. The quote for `auto` seems to have changed since then
   (conclusion, not confirmed).
-- The balance showed each charge 76 to 85 seconds after the image was delivered (17 calls,
+- The balance showed each charge 67 to 85 seconds after the image was delivered (21 calls,
   polled every 10 seconds, so the true delay is up to 10 seconds shorter). A client that
   compares the balance right before and right after a call sees "0 charged"; my own first fix
   made exactly that mistake.
@@ -198,10 +203,10 @@ returns. A figure that is an upper bound, without saying so, makes spending limi
 and invoices wrong. Agents rarely set `resolution`, so they get `auto` and the 4K quote.
 
 **Suggestions**
-- Document what the submit `cost` represents when `resolution` is `auto`, and when the
-  settled cost in `get_result` is returned.
+- Document what the submit `cost` represents when `resolution` is `auto` (an upper bound?),
+  so developers know not to budget or bill on it.
 - Return the settled cost in `get_result` once a task is done, as the reference describes, or
-  explain when it is absent.
+  document when it is absent.
 - Mention the short delay before a charge shows in `/v1/credits`.
 
 **How my integrations handle it:** both clients now record the settled cost when it is
