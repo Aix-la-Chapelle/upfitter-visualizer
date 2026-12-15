@@ -158,8 +158,9 @@ quality mode.
 
 ## 6. Cost tracking
 
-**What happened:** every submit response includes the task's `cost`, which a client can use
-for budgets and per-image accounting. On 15 December, testing an
+**What happened:** every submit response includes the task's `cost`, described in the API
+reference as "Cost in credits for this request", which a client can use for budgets and
+per-image accounting. On 15 December, testing an
 agent integration ([flux-mcp](https://github.com/Aix-la-Chapelle/flux-mcp)) built on the same
 client code as this project, the reported cost no longer matched the amount charged. I then
 measured it with a small script (`flux-mcp-cost-check` in that repo): one call at a time, the
@@ -174,7 +175,10 @@ charge appeared, and nothing else using the account.
 | quality | eu | 3 | 14 | 1.5 | 79–80 s |
 | quality | global | 3 | 14 | 1.5 | 77–80 s |
 
-- 13 of 13 calls showed the same gap, on the EU and the global endpoint alike. Earlier the
+- 13 of 13 calls showed the same gap, on the EU and the global endpoint alike. The charged
+  amounts are the 1 MP prices with the 50% launch discount from the release notes; the
+  reported amounts match no documented price, and the docs mention no hold or estimate for
+  image requests. Earlier the
   same evening, one edit (`edit_image`) also reported 5.5 and was charged 0.75.
 - On 13 and 14 December, the same client and model reported 0.75 and 1.5, which matched the
   bill. Something changed between the two days, or the difference depends on something I did
@@ -182,18 +186,18 @@ charge appeared, and nothing else using the account.
 - The balance showed each charge 76 to 81 seconds after the image was delivered, very
   consistently. A client that compares the balance right before and right after a call sees
   "0 charged"; my own first fix made exactly that mistake.
-- A request without `mode` was billed as quality, the more expensive mode. That is a sensible
-  default, but an agent rarely sets the mode, so it is easy to pay double without noticing.
+- Not a defect, but worth knowing for agent integrations: as documented, a request without
+  `mode` runs as quality, the more expensive mode, and an agent rarely sets it.
 
 **Why it matters:** the reported cost is the number a developer builds budgets, quotas and
 customer billing on. A figure several times too high makes spending limits stop early and
 invoices wrong; a figure too low would let spending run past a limit.
 
 **Suggestions**
-- Make the `cost` in the response equal to the amount charged, and document what it means.
+- Make the `cost` in the response equal to the amount charged, or document what it represents
+  if it is meant to differ.
 - Document that the balance updates with a short delay, or return the charged amount in
   `get_result` once the task is done.
-- State the default `mode` next to the price on each endpoint's page.
 
 **How the agent integration handles it:** flux-mcp now measures the real charge per session
 (balance at the first call minus the latest balance), shows both figures, and lets its
