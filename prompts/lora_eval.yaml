@@ -1,0 +1,101 @@
+# Experiment 3: does the LoRA keep the same vehicle in situations the reference
+# images couldn't handle? Every prompt runs twice with the SAME seed: LoRA off
+# (finetune_strength 0) and on (1.0), so the only difference is the LoRA.
+# Two prompts also run at 0.8 (BFL suggests 0.7-0.9 if a LoRA overpowers the prompt).
+# `purpose` is documentation only and is not sent to the API.
+#
+# Needs the LoRA uploaded in the BFL dashboard as "upfvan" with base model
+# flux-2-klein-base-9b, then:
+#   upviz batch prompts/lora_eval.yaml -d out/lora_eval --model flux-2-klein-base-9b-finetuned -v
+
+defaults:
+  finetune_id: upfvan
+  width: 1024
+  height: 768
+  seed: 42
+  output_format: jpeg
+jobs:
+- id: mirror-lora-off
+  purpose: 'new angle: the mirrored view the reference-image approach could not produce'
+  prompt: upfvan, a white high-roof panel van, front three-quarter view from the right side, parked in
+    a Black Forest village, daylight
+  params:
+    finetune_strength: 0.0
+- id: mirror-lora-on
+  purpose: 'new angle: the mirrored view the reference-image approach could not produce'
+  prompt: upfvan, a white high-roof panel van, front three-quarter view from the right side, parked in
+    a Black Forest village, daylight
+  params:
+    finetune_strength: 1.0
+- id: aerial-lora-off
+  purpose: 'new angle: never in the training set'
+  prompt: upfvan, a white high-roof panel van, top-down aerial view from a drone, parked in an empty parking
+    lot
+  params:
+    finetune_strength: 0.0
+- id: aerial-lora-on
+  purpose: 'new angle: never in the training set'
+  prompt: upfvan, a white high-roof panel van, top-down aerial view from a drone, parked in an empty parking
+    lot
+  params:
+    finetune_strength: 1.0
+- id: ambulance-lora-off
+  purpose: 'conversion: does the vehicle stay the same when equipment is added?'
+  prompt: upfvan, a white high-roof panel van, converted into an ambulance with yellow and green reflective
+    chevrons on the sides and a blue light bar on the roof, three-quarter front view, light grey studio
+  params:
+    finetune_strength: 0.0
+- id: ambulance-lora-on
+  purpose: 'conversion: does the vehicle stay the same when equipment is added?'
+  prompt: upfvan, a white high-roof panel van, converted into an ambulance with yellow and green reflective
+    chevrons on the sides and a blue light bar on the roof, three-quarter front view, light grey studio
+  params:
+    finetune_strength: 1.0
+- id: camper-interior-lora-off
+  purpose: 'interior: realistic van width?'
+  prompt: interior of upfvan, a white high-roof panel van converted into a compact camper, light oak furniture,
+    small kitchen with sink, bench seat, photo taken from the open sliding door
+  params:
+    finetune_strength: 0.0
+- id: camper-interior-lora-on
+  purpose: 'interior: realistic van width?'
+  prompt: interior of upfvan, a white high-roof panel van converted into a compact camper, light oak furniture,
+    small kitchen with sink, bench seat, photo taken from the open sliding door
+  params:
+    finetune_strength: 1.0
+- id: service-rear-lora-off
+  purpose: conversion from the rear
+  prompt: upfvan, a white high-roof panel van, rear view with both rear doors open, aluminium shelving
+    with blue parts bins inside, clean workshop
+  params:
+    finetune_strength: 0.0
+- id: service-rear-lora-on
+  purpose: conversion from the rear
+  prompt: upfvan, a white high-roof panel van, rear view with both rear doors open, aluminium shelving
+    with blue parts bins inside, clean workshop
+  params:
+    finetune_strength: 1.0
+- id: autobahn-lora-off
+  purpose: motion and a new scene
+  prompt: upfvan, a white high-roof panel van, side view driving on a German autobahn, slight motion blur,
+    overcast
+  params:
+    finetune_strength: 0.0
+- id: autobahn-lora-on
+  purpose: motion and a new scene
+  prompt: upfvan, a white high-roof panel van, side view driving on a German autobahn, slight motion blur,
+    overcast
+  params:
+    finetune_strength: 1.0
+- id: mirror-lora-0.8
+  purpose: 'new angle: the mirrored view the reference-image approach could not produce (strength 0.8)'
+  prompt: upfvan, a white high-roof panel van, front three-quarter view from the right side, parked in
+    a Black Forest village, daylight
+  params:
+    finetune_strength: 0.8
+- id: ambulance-lora-0.8
+  purpose: 'conversion: does the vehicle stay the same when equipment is added? (strength 0.8)'
+  prompt: upfvan, a white high-roof panel van, converted into an ambulance with yellow and green reflective
+    chevrons on the sides and a blue light bar on the roof, three-quarter front view, light grey studio
+  params:
+    finetune_strength: 0.8

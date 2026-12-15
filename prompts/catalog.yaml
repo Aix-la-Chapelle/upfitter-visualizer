@@ -1,0 +1,57 @@
+# Catalog of conversion images, like a body builder would need for a brochure
+# or configurator. Generic vehicles only: no brand names or logos in prompts.
+#
+# `defaults` apply to every job; a job's own `params` override them.
+# Only use parameters the endpoint supports: the API rejects unknown fields.
+
+defaults:
+  aspect_ratio: "16:9"
+  mode: quality
+  output_format: jpeg
+
+jobs:
+  - id: ambulance-exterior
+    prompt: >
+      Studio product photo of a white high-roof panel van converted into an
+      ambulance, yellow and green reflective chevron pattern on the sides,
+      blue emergency light bar on the roof, three-quarter front view,
+      soft even lighting, light grey seamless background
+
+  - id: ambulance-interior
+    prompt: >
+      Interior of a modern ambulance conversion in a large panel van, stretcher
+      on the left, medical cabinets with labelled drawers on the right, bright
+      LED ceiling lights, wide-angle photo from the rear doors
+
+  - id: camper-exterior
+    prompt: >
+      White panel van converted into a camper, pop-up roof open, side awning
+      extended, parked at a lake in the Black Forest at golden hour, lifestyle
+      photo, three-quarter side view
+
+  - id: camper-interior
+    prompt: >
+      Cosy camper van interior with light oak furniture, small kitchen with
+      sink and two-burner stove, convertible bench seat, warm LED strip
+      lighting, photo from the sliding door
+
+  - id: service-van
+    prompt: >
+      Silver panel van for a plumbing service company, rear doors open showing
+      organised aluminium shelving with parts bins and a ladder rack on the
+      roof, photo in a clean workshop
+
+  - id: refrigerated-delivery
+    prompt: >
+      White panel van with an insulated refrigerated cargo box, cooling unit
+      mounted above the cab, rear doors open showing stacked grocery crates,
+      urban street at dawn
+
+  - id: ambulance-fast
+    prompt: >
+      Studio product photo of a white high-roof panel van converted into an
+      ambulance, yellow and green reflective chevron pattern on the sides,
+      blue emergency light bar on the roof, three-quarter front view,
+      soft even lighting, light grey seamless background
+    params:
+      mode: fast   # same prompt as ambulance-exterior: compare quality vs. fast

@@ -1,0 +1,98 @@
+# Experiment 4: did the better dataset fix the gaps? LoRA v1 vs. v2, same prompts and seed.
+# Gaps from experiment 3: mirrored view, interiors, cargo-area depth. Two regression checks
+# (aerial, ambulance) make sure v2 did not break what v1 did well.
+# Needs both LoRAs uploaded in the BFL dashboard ("upfvan" and "upfvan-v2",
+# base flux-2-klein-base-9b, FP8), then:
+#   upviz batch prompts/lora_eval_v2.yaml -d out/lora_eval_v2 --model flux-2-klein-base-9b-finetuned -v
+
+defaults:
+  finetune_strength: 1.0
+  width: 1024
+  height: 768
+  seed: 42
+  output_format: jpeg
+jobs:
+- id: facing-right-v1
+  purpose: 'gap: mirrored view'
+  prompt: upfvan, a white high-roof panel van, front three-quarter view, parked in a Black Forest village,
+    daylight, facing right
+  params:
+    finetune_id: upfvan
+- id: facing-right-v2
+  purpose: 'gap: mirrored view'
+  prompt: upfvan, a white high-roof panel van, front three-quarter view, parked in a Black Forest village,
+    daylight, facing right
+  params:
+    finetune_id: upfvan-v2
+- id: facing-left-v1
+  purpose: 'control: the direction v1 already handled'
+  prompt: upfvan, a white high-roof panel van, front three-quarter view, parked in a Black Forest village,
+    daylight, facing left
+  params:
+    finetune_id: upfvan
+- id: facing-left-v2
+  purpose: 'control: the direction v1 already handled'
+  prompt: upfvan, a white high-roof panel van, front three-quarter view, parked in a Black Forest village,
+    daylight, facing left
+  params:
+    finetune_id: upfvan-v2
+- id: camper-interior-v1
+  purpose: 'gap: interior'
+  prompt: upfvan, a white high-roof panel van, interior, camper conversion seen through the open sliding
+    door, light oak furniture, kitchen with sink, bench seat
+  params:
+    finetune_id: upfvan
+- id: camper-interior-v2
+  purpose: 'gap: interior'
+  prompt: upfvan, a white high-roof panel van, interior, camper conversion seen through the open sliding
+    door, light oak furniture, kitchen with sink, bench seat
+  params:
+    finetune_id: upfvan-v2
+- id: service-depth-v1
+  purpose: 'gap: cargo depth'
+  prompt: upfvan, a white high-roof panel van, interior, service fit-out with aluminium shelving and blue
+    parts bins along both walls, seen through the open rear doors, clean workshop
+  params:
+    finetune_id: upfvan
+- id: service-depth-v2
+  purpose: 'gap: cargo depth'
+  prompt: upfvan, a white high-roof panel van, interior, service fit-out with aluminium shelving and blue
+    parts bins along both walls, seen through the open rear doors, clean workshop
+  params:
+    finetune_id: upfvan-v2
+- id: empty-cargo-v1
+  purpose: 'gap: cargo depth'
+  prompt: upfvan, a white high-roof panel van, interior, empty load area seen through the open rear doors,
+    full length to the bulkhead
+  params:
+    finetune_id: upfvan
+- id: empty-cargo-v2
+  purpose: 'gap: cargo depth'
+  prompt: upfvan, a white high-roof panel van, interior, empty load area seen through the open rear doors,
+    full length to the bulkhead
+  params:
+    finetune_id: upfvan-v2
+- id: aerial-v1
+  purpose: 'regression: worked in v1'
+  prompt: upfvan, a white high-roof panel van, top-down aerial view from a drone, parked in an empty parking
+    lot
+  params:
+    finetune_id: upfvan
+- id: aerial-v2
+  purpose: 'regression: worked in v1'
+  prompt: upfvan, a white high-roof panel van, top-down aerial view from a drone, parked in an empty parking
+    lot
+  params:
+    finetune_id: upfvan-v2
+- id: ambulance-v1
+  purpose: 'regression: worked in v1'
+  prompt: upfvan, a white high-roof panel van, converted into an ambulance with yellow and green reflective
+    chevrons on the sides and a blue light bar on the roof, three-quarter front view, light grey studio
+  params:
+    finetune_id: upfvan
+- id: ambulance-v2
+  purpose: 'regression: worked in v1'
+  prompt: upfvan, a white high-roof panel van, converted into an ambulance with yellow and green reflective
+    chevrons on the sides and a blue light bar on the roof, three-quarter front view, light grey studio
+  params:
+    finetune_id: upfvan-v2

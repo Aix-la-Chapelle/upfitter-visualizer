@@ -1,0 +1,60 @@
+# v2: one consistent base vehicle for every conversion.
+# Every job passes the same reference image, so FLUX keeps the van's shape
+# and only changes the conversion. Fixes from the v1 review: no logos,
+# European setting, realistic van width, ladder on the roof rack.
+#
+# Run from the project folder:
+#   upviz batch prompts/catalog_v2.yaml -d out/catalog_v2 -v
+
+defaults:
+  aspect_ratio: "16:9"
+  resolution: 1MP
+  mode: fast            # test cheaply first; use quality for final images
+  output_format: jpeg
+
+jobs:
+  - id: v2-camper-exterior
+    images: ["out/catalog/ambulance-fast.jpg"]
+    prompt: >
+      Use the exact same van from the reference image: same body shape, front,
+      headlights, wheels and proportions. Convert it into a camper: plain white
+      paint with no ambulance markings, pop-up roof open, side awning extended.
+      Parked at a lake in the Black Forest, Germany, at golden hour.
+      Three-quarter side view, eye-level photo, 35mm lens.
+      No logos, no badges, no brand names, plain grille.
+
+  - id: v2-camper-interior
+    images: ["out/catalog/ambulance-fast.jpg"]
+    prompt: >
+      Interior of the same high-roof panel van from the reference image,
+      converted into a compact camper. Realistic narrow van width: interior
+      about 1.8 metres wide. Light oak furniture, small kitchen block with
+      sink and two-burner stove along one side, convertible bench seat at the
+      rear. Warm LED strip lighting. Photo taken from the open sliding door.
+
+  - id: v2-service-van
+    images: ["out/catalog/ambulance-fast.jpg"]
+    prompt: >
+      Use the exact same van from the reference image: same body shape, front,
+      headlights, wheels and proportions. Convert it into a plumbing service
+      van: silver paint, roof rack with an aluminium ladder on it, rear doors
+      open showing aluminium shelving with blue parts bins. Inside a clean
+      European workshop. No logos, no badges, no brand names, plain grille.
+
+  - id: v2-refrigerated-delivery
+    images: ["out/catalog/ambulance-fast.jpg"]
+    prompt: >
+      Use the exact same van from the reference image: same body shape, front,
+      headlights, wheels and proportions. Convert it into a refrigerated
+      delivery van: plain white, cooling unit mounted on the roof above the
+      cab, rear doors open showing stacked grocery crates. Parked on a quiet
+      German city street at dawn. No logos, no badges, no brand names.
+
+  - id: v2-ambulance-quality
+    images: ["out/catalog/ambulance-fast.jpg"]
+    prompt: >
+      Keep this image exactly the same, but make it a final catalog photo:
+      sharper details, clean reflections, perfectly straight decals.
+      Do not change the van, the markings or the background.
+    params:
+      mode: quality     # compare: does a quality pass improve a fast draft?

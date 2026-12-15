@@ -1,0 +1,21 @@
+# LoRA dataset, stage 1: one clean base vehicle.
+# Turns the ambulance draft from experiment 1 into a plain white van with no
+# conversion, so the LoRA learns the vehicle itself, not one conversion.
+#
+#   upviz batch prompts/lora_base.yaml -d out/lora_base -v
+
+defaults:
+  aspect_ratio: "4:3"
+  resolution: 1MP
+  mode: quality
+  output_format: jpeg
+
+jobs:
+  - id: base-van
+    images: ["out/catalog/ambulance-fast.jpg"]
+    prompt: >
+      Keep the exact same van and camera angle: same body shape, front, headlights,
+      wheels, black lower trim and proportions. Remove all ambulance equipment and
+      markings: no light bar, no antenna, no stripes, no text, no symbols. Plain
+      white paint, plain grille with no logo, blank licence plate. Same light grey
+      studio background and soft even lighting.

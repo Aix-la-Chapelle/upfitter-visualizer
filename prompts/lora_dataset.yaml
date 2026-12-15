@@ -1,0 +1,225 @@
+# LoRA dataset, stage 2: the same plain van from many angles, places and lights.
+# Every job uses the stage-1 base van as reference. `caption` is not sent to the
+# API: tools/make_lora_dataset.py writes it as the training caption for the image.
+# The trigger word "upfvan" is what the LoRA learns to link to this vehicle.
+#
+#   upviz batch prompts/lora_dataset.yaml -d out/lora_dataset -v
+
+defaults:
+  aspect_ratio: '4:3'
+  resolution: 1MP
+  mode: quality
+  output_format: jpeg
+jobs:
+- id: front-34-left-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view from the left, light grey studio
+    background, soft even lighting
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view from the
+    left. Setting: light grey studio background, soft even lighting. Realistic photo, natural colours.
+    No logos, no badges, no text, blank licence plates, no people.'
+- id: front-34-right-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view from the right, light grey studio
+    background, soft even lighting
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view from the
+    right. Setting: light grey studio background, soft even lighting. Realistic photo, natural colours.
+    No logos, no badges, no text, blank licence plates, no people.'
+- id: side-left-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, side profile from the left, white studio background, soft
+    even lighting
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a side profile from the left. Setting:
+    white studio background, soft even lighting. Realistic photo, natural colours. No logos, no badges,
+    no text, blank licence plates, no people.'
+- id: side-right-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, side profile from the right, white studio background,
+    soft even lighting
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a side profile from the right. Setting:
+    white studio background, soft even lighting. Realistic photo, natural colours. No logos, no badges,
+    no text, blank licence plates, no people.'
+- id: rear-34-left-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, rear three-quarter view from the left, rear doors closed,
+    light grey studio background
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a rear three-quarter view from the
+    left, rear doors closed. Setting: light grey studio background. Realistic photo, natural colours.
+    No logos, no badges, no text, blank licence plates, no people.'
+- id: rear-straight-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, straight rear view, rear doors closed, light grey studio
+    background
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a straight rear view, rear doors closed.
+    Setting: light grey studio background. Realistic photo, natural colours. No logos, no badges, no text,
+    blank licence plates, no people.'
+- id: front-straight-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, straight front view, light grey studio background
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a straight front view. Setting: light
+    grey studio background. Realistic photo, natural colours. No logos, no badges, no text, blank licence
+    plates, no people.'
+- id: front-34-high-studio
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view from a high angle above, light
+    grey studio floor
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view from a
+    high angle above. Setting: light grey studio floor. Realistic photo, natural colours. No logos, no
+    badges, no text, blank licence plates, no people.'
+- id: front-34-oldtown
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view, parked on a cobblestone street
+    in a German old town, overcast daylight
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view. Setting:
+    parked on a cobblestone street in a German old town, overcast daylight. Realistic photo, natural colours.
+    No logos, no badges, no text, blank licence plates, no people.'
+- id: side-motorway
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, side profile, at a motorway service area, bright daylight
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a side profile. Setting: at a motorway
+    service area, bright daylight. Realistic photo, natural colours. No logos, no badges, no text, blank
+    licence plates, no people.'
+- id: rear-34-industrial
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, rear three-quarter view, industrial parking lot in the
+    evening
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a rear three-quarter view. Setting:
+    industrial parking lot in the evening. Realistic photo, natural colours. No logos, no badges, no text,
+    blank licence plates, no people.'
+- id: front-34-vineyard
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view, country road through vineyards,
+    sunny day
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view. Setting:
+    country road through vineyards, sunny day. Realistic photo, natural colours. No logos, no badges,
+    no text, blank licence plates, no people.'
+- id: side-office
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, side profile, in front of a modern glass office building,
+    daylight
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a side profile. Setting: in front
+    of a modern glass office building, daylight. Realistic photo, natural colours. No logos, no badges,
+    no text, blank licence plates, no people.'
+- id: front-34-snow
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view, snowy mountain road in winter
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view. Setting:
+    snowy mountain road in winter. Realistic photo, natural colours. No logos, no badges, no text, blank
+    licence plates, no people.'
+- id: rear-34-rain-night
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, rear three-quarter view, rainy city street at night, wet
+    reflections, headlights on
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a rear three-quarter view. Setting:
+    rainy city street at night, wet reflections, headlights on. Realistic photo, natural colours. No logos,
+    no badges, no text, blank licence plates, no people.'
+- id: front-34-workshop
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view, inside a bright, clean workshop
+    hall
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view. Setting:
+    inside a bright, clean workshop hall. Realistic photo, natural colours. No logos, no badges, no text,
+    blank licence plates, no people.'
+- id: side-forest-golden
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, side profile, gravel parking area next to a forest at
+    golden hour
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a side profile. Setting: gravel parking
+    area next to a forest at golden hour. Realistic photo, natural colours. No logos, no badges, no text,
+    blank licence plates, no people.'
+- id: front-low-sky
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, straight front view from a low angle, open field under
+    a dramatic cloudy sky
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a straight front view from a low angle.
+    Setting: open field under a dramatic cloudy sky. Realistic photo, natural colours. No logos, no badges,
+    no text, blank licence plates, no people.'
+- id: closeup-front
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, close-up of the front grille and headlights, soft daylight
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a close-up of the front grille and
+    headlights. Setting: soft daylight. Realistic photo, natural colours. No logos, no badges, no text,
+    blank licence plates, no people.'
+- id: closeup-rear
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, close-up of the closed rear doors and tail lights, soft
+    daylight
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a close-up of the closed rear doors
+    and tail lights. Setting: soft daylight. Realistic photo, natural colours. No logos, no badges, no
+    text, blank licence plates, no people.'
+- id: sliding-door-open
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, side view with the sliding side door open, empty cargo
+    area visible, light grey studio background
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a side view with the sliding side
+    door open, empty cargo area visible. Setting: light grey studio background. Realistic photo, natural
+    colours. No logos, no badges, no text, blank licence plates, no people.'
+- id: rear-doors-open
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, rear view with both rear doors open, empty cargo area
+    visible, light grey studio background
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a rear view with both rear doors open,
+    empty cargo area visible. Setting: light grey studio background. Realistic photo, natural colours.
+    No logos, no badges, no text, blank licence plates, no people.'
+- id: front-34-fuel-night
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, front three-quarter view, at a petrol station at night
+    under bright canopy lights
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a front three-quarter view. Setting:
+    at a petrol station at night under bright canopy lights. Realistic photo, natural colours. No logos,
+    no badges, no text, blank licence plates, no people.'
+- id: rear-34-harbour-fog
+  images:
+  - out/lora_base/base-van.jpg
+  caption: upfvan, a white high-roof panel van, rear three-quarter view, on a harbour quay on a foggy
+    morning
+  prompt: 'Use the exact same van from the reference image: same body shape, front, headlights, wheels,
+    black lower trim, proportions and plain white paint. Show it as a rear three-quarter view. Setting:
+    on a harbour quay on a foggy morning. Realistic photo, natural colours. No logos, no badges, no text,
+    blank licence plates, no people.'
