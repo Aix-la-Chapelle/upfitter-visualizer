@@ -87,7 +87,9 @@ def _mirrored_bytes(img: Path) -> bytes:
 
     buf = io.BytesIO()
     with Image.open(img) as im:
-        ImageOps.mirror(im.convert("RGB")).save(buf, format="JPEG", quality=95)
+        fmt = "PNG" if img.suffix.lower() == ".png" else "JPEG"  # keep the format the file name says
+        mirrored = ImageOps.mirror(im if fmt == "PNG" else im.convert("RGB"))
+        mirrored.save(buf, format=fmt, **({"quality": 95} if fmt == "JPEG" else {}))
     return buf.getvalue()
 
 

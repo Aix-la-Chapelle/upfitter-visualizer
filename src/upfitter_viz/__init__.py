@@ -9,6 +9,7 @@ from .client import (
     ModerationError,
     PollTimeoutError,
     RequestValidationError,
+    SubmitUncertainError,
     TaskFailedError,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "ModerationError",
     "PollTimeoutError",
     "RequestValidationError",
+    "SubmitUncertainError",
     "TaskFailedError",
 ]

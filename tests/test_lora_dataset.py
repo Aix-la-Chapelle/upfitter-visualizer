@@ -67,3 +67,23 @@ def test_no_flip_keeps_v1_behaviour(tmp_path):
     (imgs / "a.jpg").write_bytes(b"A")
     picked = build_zip(str(cat), str(imgs), str(tmp_path / "ds.zip"), exclude=set())
     assert [p[0] for p in picked] == ["a"]
+
+
+def test_flipped_png_stays_png(tmp_path):
+    import io
+
+    from PIL import Image
+
+    cat = tmp_path / "c.yaml"
+    cat.write_text("jobs:\n  - {id: side, prompt: p, caption: 'upfvan, side view', facing: left}\n")
+    imgs = tmp_path / "imgs"
+    imgs.mkdir()
+    Image.new("RGB", (8, 4), "white").save(imgs / "side.png")
+    out = tmp_path / "ds.zip"
+
+    build_zip(str(cat), str(imgs), str(out), exclude=set(), flip=True)
+
+    with zipfile.ZipFile(out) as zf:
+        data = zf.read("side-flip.png")
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"  # PNG bytes under a .png name, not JPEG
+    assert Image.open(io.BytesIO(data)).format == "PNG"

@@ -1,7 +1,7 @@
 # Experiment 3: does the LoRA keep the same vehicle in situations the reference
 # images couldn't handle? Every prompt runs twice with the SAME seed: LoRA off
 # (finetune_strength 0) and on (1.0), so the only difference is the LoRA.
-# Two prompts also run at 0.8 (BFL suggests 0.7-0.9 if a LoRA overpowers the prompt).
+# Two prompts also run at 0.8, to see whether a lower strength changes the result.
 # `purpose` is documentation only and is not sent to the API.
 #
 # Needs the LoRA uploaded in the BFL dashboard as "upfvan" with base model

@@ -17,13 +17,15 @@ Main lessons: start with the cheapest approach that works and measure it; a LoRA
 what is in its data, including its gaps; fix gaps in the data, not in the prompt; and have
 someone who knows real vehicle conversions review both training images and results.
 
-**Setup:** experiments 1–2 use `flux-3.1-image` (16:9, 1MP, JPEG); experiments 3–4 use
+**Setup:** experiments 1–2 use `flux-3.1-image` (16:9, JPEG; experiment 1 left `resolution` at
+the API default `auto`, experiment 2 set `1MP`; both were billed at the 1 MP price); experiments 3–4 use
 `flux-2-klein-base-9b-finetuned` (1024×768, seed 42). Costs are BFL credits
 (1 credit = $0.01) as reported by the API, during the December 2026 launch pricing, plus
-fal's training fees where noted. In these runs (13 and 14 December) the reported cost matched
-the amount charged; on 15 December it no longer did (see
-[DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md#6-cost-tracking)). Images are not published in this repo; the manifests are
-kept locally.
+fal's training fees (estimated) where noted. In these runs (13 and 14 December) the reported
+costs match the per-image charges in the dashboard's usage export. On 15 December, requests
+with resolution `auto` reported the 4K price instead (see
+[DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md#6-cost-tracking)). Images are not published in
+this repo; the manifests are kept locally.
 
 ## Experiment 1: prompt only (`prompts/catalog.yaml`)
 
@@ -90,7 +92,7 @@ conversions, interiors), served through BFL's own API.
 | Step | What | Cost / time |
 |---|---|---|
 | Dataset | 1 plain base vehicle (edited from the experiment 1 draft), then 24 views with FLUX 3.1 + that reference, each with a caption and the trigger word `upfvan` (`prompts/lora_base.yaml`, `prompts/lora_dataset.yaml`). 2 rejected in review (a requested mirrored view came out unmirrored), **22 used**. | 37.5 BFL credits |
-| Training | FLUX.2 [klein] Base 9B, fal's hosted trainer, 1,000 steps, ComfyUI-format output (`tools/train_lora.py`). A 100-step smoke test came first, to check BFL accepts the file before paying for the full run. | $0.43 (smoke, 2.8 min) + $4.30 (full, 8.9 min) |
+| Training | FLUX.2 [klein] Base 9B, fal's hosted trainer, 1,000 steps, ComfyUI-format output (`tools/train_lora.py`). A 100-step smoke test came first, to check BFL accepts the file before paying for the full run. | about $0.43 (smoke, 2.8 min) + $4.30 (full, 8.9 min), estimated from fal's listed price per step |
 | Serving | Uploaded in the BFL dashboard (Finetunes, base `flux-2-klein-base-9b`, FP8), called via `/v1/flux-2-klein-base-9b-finetuned` with `finetune_id` | 2 credits per 1024×768 image |
 | Evaluation | 6 prompts × LoRA **off** (`finetune_strength` 0) and **on** (1.0), same seed (42); 2 prompts also at 0.8 (`prompts/lora_eval.yaml`). 14 images, 14 ok. | 28 credits |
 
@@ -170,7 +172,7 @@ Final dataset: **44 images** (22 originals, 16 mirrored, 6 interiors).
 steering wheel on the other side (visible through the windscreen). Many vans offer sliding
 doors on both sides, so it is plausible, but it is not the same vehicle configuration.
 
-**Cost:** 12 BFL credits (interiors), $4.30 training (10.3 min), 28 credits evaluation
+**Cost:** 12 BFL credits (interiors), about $4.30 training (10.3 min; estimated as above), 28 credits evaluation
 (14 images, median 33.5 s, processed in `us7` and `eu9`).
 
 **Results: v1 vs. v2, same prompt, seed 42, strength 1.0** (`prompts/lora_eval_v2.yaml`)

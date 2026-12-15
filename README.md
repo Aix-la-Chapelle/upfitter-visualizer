@@ -22,9 +22,10 @@ Four experiments, each measured on real API calls (details and all numbers in
 | 4 | Better training data (direction labels, mirrored copies, interiors) | v1 vs. v2, same seed: mirrored view and load-area depth fixed; camper interiors still wrong |
 
 Also measured along the way: cost and latency per image, cold starts on fine-tuned
-endpoints (about 60–90 s first call, about 30 s warm), and where each job was actually
-processed (regional clusters in the US, EU and elsewhere). Total spend for all four
-experiments: about $10. The developer experience along the way, from sign-up to custom
+endpoints (61 and 86 s for the first two calls, a median of about 30 s in the batch after),
+and which hosts processed each job (named `us7`, `us10`, `eu9` and `isr`). Total spend for
+all four experiments: about $10 (BFL credits as charged, plus LoRA training estimated from
+fal's listed price per step). The developer experience along the way, from sign-up to custom
 LoRAs, is in [DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md).
 
 ## Status
@@ -75,18 +76,21 @@ with BFLClient() as client:                      # reads BFL_API_KEY
 These are the points I would walk a customer's engineering team through:
 
 1. **The API is asynchronous.** You submit a task, get an `id` and a `polling_url`, and
-   poll until the status is `Ready`. For high volume, use `webhook_url` instead of
-   polling. Note: webhook payloads report `Ready`, not the old `SUCCESS`.
+   poll until the status is `Ready`. For high volume, BFL also offers webhooks instead of
+   polling (this client does not use them).
 2. **Poll the `polling_url` you get back**, not a URL you build yourself. It can point
    to a different regional host than the one you submitted to.
 3. **Download results immediately.** The result is a short-lived signed URL. Store the
    image in your own storage (S3, Azure Blob, ...) and serve it from there. Treat the URL
    like a temporary secret: `-v` logs progress without it, only `-vv` prints raw HTTP lines.
-4. **Don't send your API key to the download host.** The client uses a separate HTTP
-   client without the `x-key` header for downloads.
-5. **Retry only what is transient.** `429` and `5xx` are retried with exponential
-   backoff and jitter (and `Retry-After` if present). `402` (credits) and `400/422`
-   (bad request) fail at once: retrying them only wastes time.
+4. **Send your API key only to BFL.** The client sends it only to `*.bfl.ai` hosts over
+   https, even if a response names another host, and downloads results with a separate
+   HTTP client that has no `x-key` header.
+5. **Retry only what is safe to retry.** Reads (polling, downloads) are retried on `429`,
+   `5xx` and network errors, with exponential backoff and jitter (and `Retry-After` if
+   present). A paid submit is retried only on `429` or when no connection was made: after a
+   read timeout or a `5xx` the task may already exist and be charged, so the client stops
+   and says so. `402` (credits) and `400/422` (bad request) are never retried.
 6. **Treat moderation as a normal outcome, not a crash.** `Request Moderated` (input) and
    `Content Moderated` (output) come with a list of reasons. The batch runner logs them
    so you can fix prompts, and the run continues.
@@ -94,10 +98,11 @@ These are the points I would walk a customer's engineering team through:
    API reference. The client passes only the parameters you set.
 8. **Make runs repeatable and measurable.** The manifest records cost and latency for
    every image, and reruns skip images that already exist. That's the basis for
-   budgeting and for the evaluation (see EVALUATION.md). The manifest records the cost the API
-   reports; on 15 December that was several times the amount charged (see
-   [DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md#6-cost-tracking)), so check budgets against the
-   account balance too.
+   budgeting and for the evaluation (see EVALUATION.md). Set `resolution` explicitly: with
+   the default `auto`, the cost in the submit response was the 4K price, while the bill
+   followed the actual output size (see
+   [DEVELOPER_JOURNEY.md](DEVELOPER_JOURNEY.md#6-cost-tracking)). The manifest also records
+   the settled cost from `get_result` whenever the API returns it.
 9. **Keep prompts brand-neutral** unless you own the rights. The catalog uses generic
    vans with no logos.
 10. **Choose where data is processed, and keep the evidence.** See below.
@@ -105,19 +110,23 @@ These are the points I would walk a customer's engineering team through:
 ## Data residency: choosing the region
 
 BFL offers a global endpoint and regional ones. The global endpoint routes each job to
-any available region (in my runs: US and other regions). EU customers with GDPR or
-data-residency requirements can restrict processing to EU regions:
+any available region (in my runs: hosts named `us7`, `us10`, `eu9` and `isr`).
 
-```bash
-upviz generate "..." --region eu          # or: export BFL_REGION=eu
-upviz batch prompts/catalog.yaml --region eu
-```
-
-| Region | Endpoint | Processing |
+| Region | Endpoint | Routing (per BFL's integration guide) |
 |---|---|---|
 | `global` (default) | `api.bfl.ai` | Any region, automatic failover |
-| `eu` | `api.eu.bfl.ai` | EU regions only (per BFL's docs) |
-| `us` | `api.us.bfl.ai` | US regions only (per BFL's docs) |
+| `eu` | `api.eu.bfl.ai` | EU regions only |
+| `us` | `api.us.bfl.ai` | US regions only |
+
+**Not every model is hosted in the EU.** BFL's integration guide says FLUX 3.1 Image and
+Video are not yet hosted in EU/EEA regions, and points EU/EEA-only workloads to EU-hosted
+models such as FLUX 3 or FLUX.2. My EU-endpoint test with `flux-3.1-image` still completed,
+processed and delivered by hosts named `isr`, without a warning. So the CLI refuses
+`--region eu` for models on that list:
+
+```bash
+upviz generate "..." --region eu --model <an EU-hosted model>     # or: export BFL_REGION=eu
+```
 
 **Evidence, not just a setting:** every result records the hosts that actually handled
 it (`polling_host`, `delivery_host`), in the CLI output and in the batch manifest, and
@@ -128,8 +137,8 @@ Notes for a real deployment:
 - An explicitly chosen region is never silently overridden by an environment variable.
 - If outbound traffic is restricted, BFL advises allowing `delivery.*.bfl.ai` rather than
   individual regional hostnames, which can change.
-- A hostname shows which cluster handled a job, not its country. In my EU test the job
-  was handled by a cluster named `isr`; confirm each cluster's location with BFL in writing.
+- A hostname shows which cluster handled a job, not its country. Confirm with BFL in
+  writing which models the EU endpoint serves and where.
 - The endpoint choice is a technical control. The customer's legal team should still
   review BFL's data processing terms.
 

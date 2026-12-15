@@ -7,7 +7,7 @@ import logging
 import sys
 
 from .batch import load_catalog, run_batch, summarize
-from .client import DEFAULT_MODEL, REGIONS, BFLClient, BFLError
+from .client import DEFAULT_MODEL, NOT_EU_HOSTED, REGIONS, BFLClient, BFLError
 
 
 def _common(p: argparse.ArgumentParser) -> None:
@@ -15,7 +15,7 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--region",
         choices=sorted(REGIONS),
-        help="where requests are processed: global (default), eu (EU only, for GDPR needs) or us",
+        help="global (default), us, or eu (EU regions only; refused for models BFL does not yet host there)",
     )
     p.add_argument("--mode", choices=["quality", "fast"])
     p.add_argument("--aspect-ratio", help="e.g. 16:9, 4:3, 1:1, auto")
@@ -73,6 +73,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         with BFLClient(model=args.model, region=args.region) as client:
+            if client.region == "eu" and client.model in NOT_EU_HOSTED:
+                print(f"error: region eu refused: BFL's integration guide says {client.model} is not yet hosted "
+                      "in EU/EEA regions. For EU/EEA-only processing use an EU-hosted model (the guide names "
+                      "FLUX 3 and FLUX.2); otherwise use --region global or us.", file=sys.stderr)
+                return 2
             if args.cmd == "batch":
                 jobs = load_catalog(args.catalog)
                 overrides = {k: v for k, v in _params(args).items() if v is not None}
@@ -83,8 +88,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 0 if all(r["status"] == "ok" for r in records) else 1
             images = args.image if args.cmd == "edit" else None
             res = client.generate(args.prompt, images=images, out_path=args.out, **_params(args))
-            print(f"saved {res.saved_to}  (task {res.task_id}, {res.seconds}s, cost {res.cost})")
-            print(f"region {res.region}: processed via {res.polling_host}, delivered from {res.delivery_host}")
+            settled = "" if res.settled_cost is None else f", settled {res.settled_cost}"
+            print(f"saved {res.saved_to}  (task {res.task_id}, {res.seconds}s, submit cost {res.cost}{settled})")
+            print(f"endpoint {res.region}: processed by {res.polling_host}, delivered by {res.delivery_host}")
             return 0
     except BFLError as exc:
         print(f"error: {exc}", file=sys.stderr)

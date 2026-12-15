@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from upfitter_viz import BFLClient, InsufficientCreditsError, ModerationError, RequestValidationError
+from upfitter_viz.client import SubmitUncertainError
 from upfitter_viz.batch import load_catalog, run_batch
 
 API = "https://api.bfl.ai"
@@ -76,11 +77,19 @@ def test_api_key_is_not_sent_to_download_host():
 
 
 def test_retries_rate_limit_then_succeeds():
-    fake = FakeBFL(submit_codes=(429, 503, 200))
+    fake = FakeBFL(submit_codes=(429, 429, 200))
     with make_client(fake) as client:
         res = client.generate("x")
     assert res.task_id == "task-1"
     assert sum(r.method == "POST" for r in fake.requests) == 3
+
+
+def test_server_error_on_submit_is_not_retried():
+    # A 5xx after sending may mean the task was accepted and charged: a retry could charge twice.
+    fake = FakeBFL(submit_codes=(503, 200))
+    with make_client(fake) as client, pytest.raises(SubmitUncertainError):
+        client.generate("x")
+    assert sum(r.method == "POST" for r in fake.requests) == 1
 
 
 def test_out_of_credits_is_not_retried():
