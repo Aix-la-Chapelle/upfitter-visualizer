@@ -110,7 +110,7 @@ upload to BFL, generate with this project's client.
 | Manufacturer-style logos or badges | **4 of 6** (real and invented brands, unprompted) | **0 of 8** |
 | New angle never in the data (top-down aerial) | different vehicle, **wrong proportions** (front end too large for the body) | **correct vehicle and angle** |
 | Conversion (ambulance livery + light bar) | a different vehicle type with a box body | **same vehicle, conversion applied** |
-| Mirrored view ("from the right side") | different vehicle; its high-roof section **does not match how a real conversion is built** (looks glued onto the cab) | **wrong: faces left**, like 21 of 22 training images |
+| Mirrored view ("from the right side") | different vehicle; its high-roof section **does not match how a real conversion is built** (looks glued onto the cab) | **wrong: faces left**, like 14 of the 16 side-facing training images |
 | Interior ("photo from the sliding door") | **fails:** physically wrong vehicle (hinged doors instead of a sliding door, a box on the roof, no proper cab) | **fails:** not an interior photo at all, but an exterior rear view with a kitchen squeezed into the door opening |
 | Strength 0.8 vs. 1.0 | – | practically identical at this seed |
 
@@ -128,8 +128,9 @@ FLUX 3.1 with a reference image took 4–6 s. The base (non-distilled) model is 
 2. **It also enforced a brand rule.** The base model added manufacturer logos to a generic
    prompt in most images. The LoRA, trained only on plain-grille images, removed them in
    every image. For a body builder, unwanted third-party trademarks are a real legal risk.
-3. **The dataset's limits become the model's limits.** 21 of 22 training images faced the
-   same direction, and the LoRA cannot produce the mirrored view. Flipping images is not a
+3. **The dataset's limits become the model's limits.** Of the 22 training images, 16 were
+   side or three-quarter views, and 14 of those faced left (2 right, 6 straight front or rear
+   views). The LoRA cannot produce the mirrored view. Flipping images is not a
    clean fix for vehicles: it also mirrors asymmetric details such as the sliding door.
    *(Experiment 4 tested flipping anyway, with direction labels in the captions: it fixed
    the mirrored view, with the trade-offs described there.)*
@@ -162,7 +163,7 @@ changing the **training data**, then measure v1 vs. v2 on the same prompts and s
 | Change | Why |
 |---|---|
 | Every side-facing image labelled `facing left` / `facing right` in its caption | so the model can learn direction as a concept |
-| Mirrored copy of each of the 16 side-facing images, with the opposite direction in its caption | to balance a dataset where 21 of 22 images faced the same way |
+| Mirrored copy of each of the 16 side-facing images, with the opposite direction in its caption | to balance a dataset where 14 of the 16 side-facing images faced left |
 | 8 interior / cargo-area images generated with FLUX 3.1, prompts stating real load-area dimensions | the v1 dataset had no interiors |
 | **Expert review before training:** 2 of the 8 interiors rejected | one was mostly an exterior shot captioned "interior"; the cab view showed a logo on the steering wheel and, through the windscreen, another van's cargo area |
 
