@@ -22,7 +22,7 @@ observed directly; conclusions drawn from it are labelled as such.
 ## 1. Sign-up
 
 **What happened**
-1. Signed up with a normal Gmail address that has a dot in the user name (for example
+1. Signed up with a normal Gmail address that has dots in the user name (like
    `example.user@gmail.com`), the way the address is written everywhere in real life.
 2. Clicked the activation link in the email once, right away. The page first stayed empty.
    Later it showed `error=access_denied&error_code=otp_expired` ("Email link is invalid or
@@ -33,13 +33,15 @@ observed directly; conclusions drawn from it are labelled as such.
 6. Only after investigating on my own and **removing the dots** (in the example,
    `exampleuser@gmail.com`) could I sign in.
 
-**Reproduced** with a second, different Gmail address with a dot in the user name:
-1. Signed up with the dotted address.
+**Reproduced** with a second, different Gmail address. Of the two addresses, one has a single
+dot in the user name and the other several, so the problem does not depend on the number of
+dots:
+1. Signed up with the address as written, with its dots.
 2. The confirmation email's link passes the address on to the next page (in its
-   `redirect_to` parameter), and there it appears **without the dot**.
+   `redirect_to` parameter), and there it appears **without the dots**.
 3. The activation link worked this time, on the first click.
-4. Signing in with the dotted address: "Login failed: Invalid login credentials (401)".
-5. Signing in with the same address without the dot, same password: worked.
+4. Signing in with the address as written: "Login failed: Invalid login credentials (401)".
+5. Signing in with the same address without the dots, same password: worked.
 
 **Cross-check:** a sign-up with a dotted address at another email provider went through
 without any problem.
@@ -126,6 +128,8 @@ reach the first successful call before paying.
   If a client crashes between "Ready" and the download, the image is paid for but lost.
   This client downloads each result as soon as it is ready and records it in a manifest,
   so a rerun skips images that are already done.
+- Parameters differ per model (for example, FLUX.2 Klein takes `seed`, `width` and `height`),
+  so a client should send only what each endpoint's reference lists.
 
 **Documented vs observed: result lifetime.** One task via the EU endpoint (processed on
 `isr`), checked several times against the delivery server's own clock (its `Date` header):
@@ -145,8 +149,6 @@ reach the first successful call before paying.
 
 **Suggestions:** state the real lifetime of result URLs and task records in the docs, and return
 "Task not found" (or "Expired") for finished tasks instead of "Generating".
-- Parameters differ per model (for example, FLUX.2 Klein takes `seed`, `width` and `height`),
-  so a client should send only what each endpoint's reference lists.
 
 ## 6. Data residency
 
