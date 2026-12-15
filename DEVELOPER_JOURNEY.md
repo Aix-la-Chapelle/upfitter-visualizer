@@ -58,8 +58,10 @@ password reset email also never arrived, which fits the same pattern. The expire
 link in the first attempt did not happen again, so it was probably a separate, one-off issue.
 
 **Why it matters:** this is the first minute with the product, and the user did nothing
-wrong. Nothing on screen points to the cause, so many developers would give up here or open a
-support ticket.
+wrong. Nothing on screen points to the cause: the sign-in error says "Invalid login
+credentials (401)" although the password is correct, which points the user towards a password
+reset. In the first attempt, the reset email never arrived either. Many developers would give
+up here or open a support ticket.
 
 **Suggestions: one approach that works for every provider**
 1. Store the address exactly as typed, and send every email to that address.
@@ -119,7 +121,8 @@ reach the first successful call before paying.
 ## 5. Running real workloads
 
 **What happened:** dozens of calls across several models, three concurrent requests at a time:
-**Every job completed, none blocked by moderation.** Fast mode cost half of quality mode.
+**Every job completed, none blocked by moderation.** In these runs, fast mode cost half of
+quality mode.
 
 **Things a client has to get right (all documented, but easy to miss)**
 - Poll the `polling_url` from the response, not a self-built URL: jobs were routed to
@@ -140,8 +143,8 @@ reach the first successful call before paying.
 | 58 min | works (200) | Generating |
 | 61 min | expired (403) | Task not found |
 
-- The signed URL's expiry parameter was set one hour after creation, and the URL worked until
-  exactly then. A documented 10 minutes plus a one-hour clock offset would give 70 minutes, so a
+- The signed URL's expiry parameter was set one hour after creation. The URL still worked at
+  58 minutes and was expired at 61, consistent with that expiry. A documented 10 minutes plus a one-hour clock offset would give 70 minutes, so a
   deliberate one-hour setting is the more likely explanation (conclusion, not confirmed).
 - The task record also disappears after about an hour.
 - Shortly before that, the finished task reported "Generating" (seen once). A client that polls
