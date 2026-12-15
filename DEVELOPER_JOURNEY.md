@@ -15,7 +15,7 @@ observed directly; conclusions drawn from it are labelled as such.
 | First key | ✅ smooth | small: asked to pick a project when only "Default" exists |
 | First call | ✅ worked first time | no free trial credits, so the first call needs a purchase |
 | Batch runs | ✅ reliable | none: every job completed |
-| Cost tracking | ⚠️ differs from billing | on 15 December the `cost` in the API response was about 7 to 9 times the amount charged (5.5 vs 0.75 credits in fast mode, 14 vs 1.5 in quality mode); the balance also updates a little after each task |
+| Cost tracking | ⚠️ differs from billing | on 15 December the `cost` in the API response was about 7 to 9 times the amount charged (5.5 vs 0.75 credits in fast mode, 14 vs 1.5 in quality mode; 13 of 13 measured calls); the balance shows a charge about 70 to 80 seconds after the task |
 | Result lifetime | ⚠️ differs from docs | docs say 10 minutes; one result URL and task record lasted about 60 minutes, and the finished task briefly reported "Generating" |
 | Data residency | ⚠️ unclear | EU endpoint processed a job on a cluster named `isr`; cluster locations not documented |
 | Custom LoRA | ⚠️ works, with gaps | no hosted training for FLUX.2 Klein LoRAs, so a local GPU (22 GB for the 9B model) or a third-party service is needed; newest open model not supported for upload; several behaviours undocumented |
@@ -159,23 +159,27 @@ quality mode.
 **Observed: reported cost vs. amount charged.** Every submit response includes the task's `cost`,
 which a client can use for budgets and per-image accounting. On 15 December, testing an
 agent integration ([flux-mcp](https://github.com/Aix-la-Chapelle/flux-mcp)) built on the same
-client code as this project, the reported cost no longer matched the amount charged. All
-calls were 1 MP images with `flux-3.1-image`, checked against the balance from
-`/v1/credits` and the dashboard's usage export:
+client code as this project, the reported cost no longer matched the amount charged. I then
+measured it with a small script (`flux-mcp-cost-check` in that repo): one call at a time, the
+same prompt and size (16:9, about 1 MP, `flux-3.1-image`), mode and region varied in
+interleaved repetitions, the balance from `/v1/credits` polled every 10 seconds until the
+charge appeared, and nothing else using the account.
 
-| Calls on 15 December | Reported `cost` per call | Charged per call |
-|---|---|---|
-| 5 in fast mode (4 generations, 1 edit; EU and global endpoints) | 5.5 | 0.75 |
-| 1 without `mode` (billed as quality) | 14 | 1.5 |
+| Mode | Region | Calls | Reported `cost` (each) | Charged (each) | Charge visible in the balance after |
+|---|---|---|---|---|---|
+| fast | eu | 4 | 5.5 | 0.75 | 76–79 s |
+| fast | global | 3 | 5.5 | 0.75 | 77–81 s |
+| quality | eu | 3 | 14 | 1.5 | 79–80 s |
+| quality | global | 3 | 14 | 1.5 | 77–80 s |
 
+- 13 of 13 calls showed the same gap, on the EU and the global endpoint alike. Earlier the
+  same evening, one edit (`edit_image`) also reported 5.5 and was charged 0.75.
 - On 13 and 14 December, the same client and model reported 0.75 and 1.5, which matched the
   bill. Something changed between the two days, or the difference depends on something I did
   not identify (conclusion, not confirmed).
-- The difference appeared on the EU and the global endpoint alike, and for edits as well as
-  generations.
-- The balance from `/v1/credits` did not change right after a task finished; checks one to a
-  few minutes later showed the charge. A client that compares the balance before and after each call
-  therefore sees "0 charged".
+- The balance showed each charge 76 to 81 seconds after the image was delivered, very
+  consistently. A client that compares the balance right before and right after a call sees
+  "0 charged"; my own first fix made exactly that mistake.
 - A request without `mode` was billed as quality, the more expensive mode. That is a sensible
   default, but an agent rarely sets the mode, so it is easy to pay double without noticing.
 
