@@ -204,6 +204,12 @@ tests/                       offline tests with a simulated API
 
 Run the tests with `pytest`. They don't need an API key or network access.
 
+## Disclaimer
+
+Personal project, not affiliated with or endorsed by Black Forest Labs, fal or any vehicle manufacturer.
+FLUX and other names belong to their owners. The images are AI-generated examples, not real products
+or technical drawings. Using the APIs costs money; check current prices and terms yourself.
+
 ## License
 
 MIT
