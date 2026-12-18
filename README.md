@@ -4,7 +4,7 @@ Makes product catalog images with AI. I built it for converted vans like campers
 service vans (upfitters/Aufbauhersteller), but the approach works for other products too. Under the
 hood: a Python client for the FLUX API, my own fine-tuned LoRA and honest before/after tests.
 
-*One of three projects with one idea: AI does the work, code sets the limits, a person decides, and I measure whether it works. **1. Make it useful** · [2. Make it safe](https://github.com/Aix-la-Chapelle/flux-mcp) · [3. Make it allowed](https://github.com/Aix-la-Chapelle/ai-act-gdpr-check)*
+*One of three projects with one idea: AI does the work, code sets the limits, a person decides, and I measure whether it works. **1. Make it useful (upfitter-visualizer)** · [2. Make it safe (flux-mcp)](https://github.com/Aix-la-Chapelle/flux-mcp) · [3. Make it allowed (ai-act-gdpr-check)](https://github.com/Aix-la-Chapelle/ai-act-gdpr-check)*
 
 **The use case.** Body builders (upfitters) turn standard vans into special vehicles.
 For brochures, configurators and sales they need many consistent product images, for
